@@ -1,6 +1,6 @@
 "use client";
 
-import { FlaskConical, Fence, Home, Leaf, type LucideIcon } from "lucide-react";
+import { BarChart3, FlaskConical, Fence, Home, Leaf, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -25,7 +25,10 @@ export const itensGerenciar: Item[] = [
   { nome: "Pastas", caminho: "/pastas", icone: FlaskConical },
 ];
 
-/** Menu lateral: fixo e recolhível no computador; gaveta no celular (padrão dos apps Comigo). */
+export const itensInstitucional: Item[] = [
+  { nome: "Relatórios", caminho: "/relatorios", icone: BarChart3 },
+];
+
 export function MenuLateral() {
   const caminhoAtual = usePathname();
   const { isMobile, setOpenMobile } = useSidebar();
@@ -53,7 +56,6 @@ export function MenuLateral() {
   }
 
   return (
-    // no computador, começa abaixo do topo (h-16), como nos apps Comigo
     <Sidebar collapsible="icon" className="top-16 h-[calc(100svh-4rem)]">
       <SidebarContent className="pt-2">
         <SidebarGroup>
@@ -65,6 +67,12 @@ export function MenuLateral() {
           <SidebarGroupLabel>Gerenciar</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>{itensGerenciar.map(renderItem)}</SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel>Institucional</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>{itensInstitucional.map(renderItem)}</SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
