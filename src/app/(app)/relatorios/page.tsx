@@ -1,6 +1,5 @@
 import { BarChart3, Download, FileText } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +11,7 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { obterRelatorioInstitucional } from "@/lib/relatorios/service";
+import { BarraFiltrosRelatorio } from "./barra-filtros-relatorio";
 
 export const metadata: Metadata = { title: "Relatórios · Horta Comunitária" };
 
@@ -81,60 +81,10 @@ export default async function PaginaRelatorios({ searchParams }: PageProps<"/rel
         </div>
       </header>
 
-      <section aria-label="Filtros do relatório" className="space-y-1.5">
-        <form method="GET" className="flex flex-wrap items-center gap-3">
-          <select
-            name="periodo"
-            defaultValue={relatorio.filtrosAtivos.periodo}
-            aria-label="Período"
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          >
-            {relatorio.opcoesFiltro.periodos.map((opcao) => (
-              <option key={opcao.valor} value={opcao.valor}>
-                Período: {opcao.rotulo}
-              </option>
-            ))}
-          </select>
-
-          <select
-            name="canteiro"
-            defaultValue={relatorio.filtrosAtivos.canteiroId}
-            aria-label="Canteiro"
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          >
-            {relatorio.opcoesFiltro.canteiros.map((opcao) => (
-              <option key={opcao.valor} value={opcao.valor}>
-                Canteiro: {opcao.rotulo}
-              </option>
-            ))}
-          </select>
-
-          <select
-            name="grupo"
-            defaultValue={relatorio.filtrosAtivos.grupoId}
-            aria-label="Grupo"
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          >
-            {relatorio.opcoesFiltro.grupos.map((opcao) => (
-              <option key={opcao.valor} value={opcao.valor}>
-                Grupo: {opcao.rotulo}
-              </option>
-            ))}
-          </select>
-
-          <Button variant="secondary" size="default" type="submit">
-            Aplicar
-          </Button>
-
-          <Button variant="link" size="sm" asChild className="px-1 text-xs">
-            <Link href="/relatorios">Limpar filtros</Link>
-          </Button>
-        </form>
-
-        <p className="text-xs text-muted-foreground">
-          Canteiro inclui a opção &quot;Fora de canteiros (entorno)&quot;
-        </p>
-      </section>
+      <BarraFiltrosRelatorio
+        filtrosAtivos={relatorio.filtrosAtivos}
+        opcoes={relatorio.opcoesFiltro}
+      />
 
       <section aria-label="Indicadores principais" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {cartoesKpi.map((cartao) => (
@@ -177,22 +127,30 @@ export default async function PaginaRelatorios({ searchParams }: PageProps<"/rel
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {relatorio.consolidado.porCanteiro.map((linha) => (
-                  <tr key={linha.canteiro}>
-                    <td className="py-2.5 font-medium">{linha.canteiro}</td>
-                    <td className="py-2.5 text-muted-foreground">{linha.grupoResponsavel}</td>
-                    <td className="py-2.5 text-right text-muted-foreground">
-                      {linha.areaM2 !== null ? linha.areaM2.toFixed(2).replace(".", ",") : "—"}
-                    </td>
-                    <td className="py-2.5 text-right">{linha.plantas}</td>
-                    <td className="py-2.5 text-right text-muted-foreground">
-                      {linha.colheitaKg !== null ? linha.colheitaKg.toFixed(1).replace(".", ",") : "—"}
-                    </td>
-                    <td className="py-2.5 text-right">
-                      {linha.sanidadePercentual.toFixed(1).replace(".", ",")}%
+                {relatorio.consolidado.porCanteiro.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-6 text-center text-sm text-muted-foreground">
+                      Nenhum registro encontrado para a combinação de filtros selecionada.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  relatorio.consolidado.porCanteiro.map((linha) => (
+                    <tr key={linha.canteiro}>
+                      <td className="py-2.5 font-medium">{linha.canteiro}</td>
+                      <td className="py-2.5 text-muted-foreground">{linha.grupoResponsavel}</td>
+                      <td className="py-2.5 text-right text-muted-foreground">
+                        {linha.areaM2 !== null ? linha.areaM2.toFixed(2).replace(".", ",") : "—"}
+                      </td>
+                      <td className="py-2.5 text-right">{linha.plantas}</td>
+                      <td className="py-2.5 text-right text-muted-foreground">
+                        {linha.colheitaKg !== null ? linha.colheitaKg.toFixed(1).replace(".", ",") : "—"}
+                      </td>
+                      <td className="py-2.5 text-right">
+                        {linha.sanidadePercentual.toFixed(1).replace(".", ",")}%
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

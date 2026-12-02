@@ -22,87 +22,150 @@ function normalizarFiltros(filtros?: Partial<FiltrosRelatorio>): FiltrosRelatori
   };
 }
 
+function intervaloDoPeriodo(periodo: string): { inicio: string; fim: string } | null {
+  const match = /^(\d{4})\.(1|2)$/.exec(periodo);
+  if (!match) return null;
+
+  const ano = match[1];
+  const semestre = match[2];
+  return semestre === "1"
+    ? { inicio: `${ano}-01-01`, fim: `${ano}-06-30` }
+    : { inicio: `${ano}-07-01`, fim: `${ano}-12-31` };
+}
+
 function obterRelatorioMock(filtros: FiltrosRelatorio): RelatorioInstitucionalDTO {
-  const todasLinhasCanteiro: ConsolidadoCanteiroLinha[] = [
+  const catalogoCanteiros: Array<
+    ConsolidadoCanteiroLinha & { grupoId: string; plantasSaudaveis: number }
+  > = [
     {
       canteiroId: 1,
       canteiro: "Canteiro A",
+      grupoId: "1",
       grupoResponsavel: "Grupo Folhosas",
       areaM2: 3.0,
       plantas: 156,
+      plantasSaudaveis: 144,
       colheitaKg: null,
       sanidadePercentual: 92.3,
     },
     {
       canteiroId: 2,
       canteiro: "Canteiro B",
+      grupoId: "2",
       grupoResponsavel: "Grupo Tomates",
       areaM2: 2.5,
       plantas: 130,
+      plantasSaudaveis: 117,
       colheitaKg: null,
       sanidadePercentual: 90.0,
     },
     {
       canteiroId: 3,
       canteiro: "Canteiro C",
+      grupoId: "sem-grupo",
       grupoResponsavel: "Sem grupo",
       areaM2: 2.0,
       plantas: 78,
+      plantasSaudaveis: 62,
       colheitaKg: null,
       sanidadePercentual: 79.5,
     },
     {
       canteiroId: null,
       canteiro: "Sem canteiro / Entorno",
+      grupoId: "entorno",
       grupoResponsavel: "—",
       areaM2: null,
       plantas: 156,
+      plantasSaudaveis: 137,
       colheitaKg: null,
       sanidadePercentual: 87.8,
     },
   ];
 
-  const linhasCanteiroFiltradas = todasLinhasCanteiro.filter((linha) => {
-    if (filtros.canteiroId === "entorno") {
-      return linha.canteiroId === null;
-    }
-    if (filtros.canteiroId !== "todos") {
-      return String(linha.canteiroId) === filtros.canteiroId;
-    }
-    if (filtros.grupoId === "sem-grupo") {
-      return linha.grupoResponsavel === "Sem grupo";
-    }
-    if (filtros.grupoId === "1") {
-      return linha.grupoResponsavel === "Grupo Folhosas";
-    }
-    if (filtros.grupoId === "2") {
-      return linha.grupoResponsavel === "Grupo Tomates";
-    }
-    return true;
+  const linhasCanteiroFiltradas = catalogoCanteiros.filter((linha) => {
+    const passaCanteiro =
+      filtros.canteiroId === "todos"
+        ? true
+        : filtros.canteiroId === "entorno"
+          ? linha.canteiroId === null
+          : String(linha.canteiroId) === filtros.canteiroId;
+
+    const passaGrupo =
+      filtros.grupoId === "todos" ? true : linha.grupoId === filtros.grupoId;
+
+    return passaCanteiro && passaGrupo;
   });
 
-  const porEspecie: ConsolidadoEspecieLinha[] = [
+  const totalPlantasFiltradas = linhasCanteiroFiltradas.reduce((acc, l) => acc + l.plantas, 0);
+  const plantasSaudaveisFiltradas = linhasCanteiroFiltradas.reduce(
+    (acc, l) => acc + l.plantasSaudaveis,
+    0
+  );
+  const proporcaoPlantas = totalPlantasFiltradas / 520;
+  const sanidadeFiltrada =
+    totalPlantasFiltradas > 0
+      ? Number(((plantasSaudaveisFiltradas / totalPlantasFiltradas) * 100).toFixed(1))
+      : 0;
+
+  const serieSemestralCompleta = [
+    { semestre: "2022.2", colheitaKg: 12.4, registrosRetirada: 21 },
+    { semestre: "2023.1", colheitaKg: 16.8, registrosRetirada: 28 },
+    { semestre: "2023.2", colheitaKg: 18.2, registrosRetirada: 31 },
+    { semestre: "2024.1", colheitaKg: 20.1, registrosRetirada: 34 },
+    { semestre: "2024.2", colheitaKg: 22.6, registrosRetirada: 36 },
+    { semestre: "2025.1", colheitaKg: 25.0, registrosRetirada: 38 },
+  ];
+
+  const serieSemestralFiltrada =
+    filtros.periodo === "historico"
+      ? serieSemestralCompleta
+      : serieSemestralCompleta.filter((item) => item.semestre === filtros.periodo);
+
+  const totalColheitaPeriodo = serieSemestralFiltrada.reduce((acc, i) => acc + i.colheitaKg, 0);
+  const totalRetiradasPeriodo = serieSemestralFiltrada.reduce(
+    (acc, i) => acc + i.registrosRetirada,
+    0
+  );
+  const fatorEscala =
+    (filtros.periodo === "historico" ? 1 : totalColheitaPeriodo / 114.1) * proporcaoPlantas;
+
+  const colheitaExibida =
+    filtros.periodo === "historico" && proporcaoPlantas === 1
+      ? 114.1
+      : Number((114.1 * fatorEscala).toFixed(1));
+  const retiradasExibidas = Math.round(188 * fatorEscala);
+  const mudasExibidas = Math.round(126 * fatorEscala);
+
+  const emCanteirosFiltradas = linhasCanteiroFiltradas
+    .filter((l) => l.canteiroId !== null)
+    .reduce((acc, l) => acc + l.plantas, 0);
+  const entornoFiltradas = linhasCanteiroFiltradas
+    .filter((l) => l.canteiroId === null)
+    .reduce((acc, l) => acc + l.plantas, 0);
+
+  const porEspecieBase: ConsolidadoEspecieLinha[] = [
     {
       especieId: 1,
       especie: "Alface",
       tipo: "Convencional",
       origem: "Exótica",
-      quantidadePlantas: 130,
-      sanidadePercentual: 92.3,
-      mudasDistribuidas: 32,
+      quantidadePlantas: Math.round(130 * proporcaoPlantas),
+      sanidadePercentual: totalPlantasFiltradas > 0 ? 92.3 : 0,
+      mudasDistribuidas: Math.round(32 * fatorEscala),
     },
     {
       especieId: 2,
       especie: "Tomate",
       tipo: "Convencional",
       origem: "Exótica",
-      quantidadePlantas: 104,
-      sanidadePercentual: 88.5,
-      mudasDistribuidas: 26,
+      quantidadePlantas: Math.round(104 * proporcaoPlantas),
+      sanidadePercentual: totalPlantasFiltradas > 0 ? 88.5 : 0,
+      mudasDistribuidas: Math.round(26 * fatorEscala),
     },
   ];
 
-  const porGrupo: ConsolidadoGrupoLinha[] = [
+  const porGrupoBase: ConsolidadoGrupoLinha[] = [
     {
       grupoId: 1,
       grupo: "Folhosas",
@@ -119,7 +182,16 @@ function obterRelatorioMock(filtros: FiltrosRelatorio): RelatorioInstitucionalDT
       plantasSobCuidado: 130,
       sanidadePercentual: 90.0,
     },
-  ];
+  ].filter((g) => {
+    const passaGrupo = filtros.grupoId === "todos" || String(g.grupoId) === filtros.grupoId;
+    const passaCanteiro =
+      filtros.canteiroId === "todos" ||
+      (filtros.canteiroId === "1" && g.grupoId === 1) ||
+      (filtros.canteiroId === "2" && g.grupoId === 2);
+    return passaGrupo && passaCanteiro;
+  });
+
+  const escalaParte = (peso: number) => Number((peso * fatorEscala).toFixed(1));
 
   return {
     metadados: {
@@ -153,116 +225,123 @@ function obterRelatorioMock(filtros: FiltrosRelatorio): RelatorioInstitucionalDT
     },
     kpis: {
       colheitaTotal: {
-        valorPrincipal: "114,1 kg",
-        subtitulo: "188 retiradas",
-        detalheDestaque: "+10,6% vs semestre ant. (fictício)",
+        valorPrincipal: `${colheitaExibida.toFixed(1).replace(".", ",")} kg`,
+        subtitulo: `${retiradasExibidas} retiradas`,
+        detalheDestaque:
+          filtros.periodo === "historico"
+            ? "+10,6% vs semestre ant. (fictício)"
+            : `Recorte ${filtros.periodo} (fictício)`,
         rodapeFonte: "Histórico • método não informado",
       },
       biodiversidadeAtiva: {
-        valorPrincipal: "88/143",
+        valorPrincipal:
+          totalPlantasFiltradas === 0
+            ? "0/143"
+            : `${Math.max(1, Math.round(88 * proporcaoPlantas))}/143`,
         subtitulo: "espécies presentes / inventariadas",
-        detalheDestaque: "74 PANC/medicinais • 43 nativas",
+        detalheDestaque: `${emCanteirosFiltradas} em canteiros • ${entornoFiltradas} no entorno`,
         rodapeFonte: "Inventário de campo • histórico",
       },
       mudasDistribuidas: {
-        valorPrincipal: "126",
-        subtitulo: "unidades • 29 espécies",
+        valorPrincipal: String(mudasExibidas),
+        subtitulo: `unidades • ${totalPlantasFiltradas === 0 ? 0 : Math.max(1, Math.round(29 * proporcaoPlantas))} espécies`,
         detalheDestaque: "Cultivadas e distribuídas",
         rodapeFonte: "Histórico • Mudas_por_especie",
       },
       sanidadeVegetal: {
-        valorPrincipal: "88,5%",
-        subtitulo: "460/520 plantas sem praga ativa",
+        valorPrincipal: `${sanidadeFiltrada.toFixed(1).replace(".", ",")}%`,
+        subtitulo: `${plantasSaudaveisFiltradas}/${totalPlantasFiltradas} plantas sem praga ativa`,
         detalheDestaque: "Exemplo fictício • dados demonstrativos",
         rodapeFonte: "PLANTA + PLANTA_PRAGA",
       },
     },
     producaoSemestral: {
-      itens: [
-        { semestre: "2022.2", colheitaKg: 12.4, registrosRetirada: 21 },
-        { semestre: "2023.1", colheitaKg: 16.8, registrosRetirada: 28 },
-        { semestre: "2023.2", colheitaKg: 18.2, registrosRetirada: 31 },
-        { semestre: "2024.1", colheitaKg: 20.1, registrosRetirada: 34 },
-        { semestre: "2024.2", colheitaKg: 22.6, registrosRetirada: 36 },
-        { semestre: "2025.1", colheitaKg: 25.0, registrosRetirada: 38 },
-      ],
-      totalKg: 114.1,
-      totalRegistros: 188,
+      itens: serieSemestralFiltrada.map((item) => ({
+        ...item,
+        colheitaKg: Number((item.colheitaKg * proporcaoPlantas).toFixed(1)),
+        registrosRetirada: Math.round(item.registrosRetirada * proporcaoPlantas),
+      })),
+      totalKg: Number((totalColheitaPeriodo * proporcaoPlantas).toFixed(1)),
+      totalRegistros: Math.round(totalRetiradasPeriodo * proporcaoPlantas),
     },
     cultivoAtivo: {
-      totalPlantas: 520,
-      emCanteiros: 364,
-      entorno: 156,
+      totalPlantas: totalPlantasFiltradas,
+      emCanteiros: emCanteirosFiltradas,
+      entorno: entornoFiltradas,
       distribuicao: [
-        { especie: "Alface", quantidade: 130, percentual: 25 },
-        { especie: "Tomate", quantidade: 104, percentual: 20 },
-        { especie: "Manjericão", quantidade: 52, percentual: 10 },
-        { especie: "Outras", quantidade: 234, percentual: 45 },
+        { especie: "Alface", quantidade: Math.round(130 * proporcaoPlantas), percentual: totalPlantasFiltradas > 0 ? 25 : 0 },
+        { especie: "Tomate", quantidade: Math.round(104 * proporcaoPlantas), percentual: totalPlantasFiltradas > 0 ? 20 : 0 },
+        { especie: "Manjericão", quantidade: Math.round(52 * proporcaoPlantas), percentual: totalPlantasFiltradas > 0 ? 10 : 0 },
+        { especie: "Outras", quantidade: Math.round(234 * proporcaoPlantas), percentual: totalPlantasFiltradas > 0 ? 45 : 0 },
       ],
     },
     porPartePlanta: [
-      { categoria: "Folha", pesoKg: 42.5 },
-      { categoria: "Fruto", pesoKg: 31.8 },
-      { categoria: "Flor", pesoKg: 8.6 },
-      { categoria: "Raiz", pesoKg: 7.4 },
-      { categoria: "Talos", pesoKg: 6.2 },
-      { categoria: "Rizoma", pesoKg: 5.1 },
-      { categoria: "Galho", pesoKg: 4.6 },
-      { categoria: "Semente", pesoKg: 3.9 },
-      { categoria: "Muda", pesoKg: 4.0 },
+      { categoria: "Folha", pesoKg: escalaParte(42.5) },
+      { categoria: "Fruto", pesoKg: escalaParte(31.8) },
+      { categoria: "Flor", pesoKg: escalaParte(8.6) },
+      { categoria: "Raiz", pesoKg: escalaParte(7.4) },
+      { categoria: "Talos", pesoKg: escalaParte(6.2) },
+      { categoria: "Rizoma", pesoKg: escalaParte(5.1) },
+      { categoria: "Galho", pesoKg: escalaParte(4.6) },
+      { categoria: "Semente", pesoKg: escalaParte(3.9) },
+      { categoria: "Muda", pesoKg: escalaParte(4.0) },
     ],
     porDestino: [
-      { categoria: "Consumo próprio", pesoKg: 38.5 },
-      { categoria: "Mudinha", pesoKg: 21.2 },
-      { categoria: "Horta doméstica", pesoKg: 15.4 },
-      { categoria: "Horta institucional", pesoKg: 11.6 },
-      { categoria: "Laboratório DNUT", pesoKg: 9.8 },
-      { categoria: "Pesquisa", pesoKg: 7.2 },
-      { categoria: "Teste de receita", pesoKg: 6.1 },
-      { categoria: "Demonstração", pesoKg: 4.3 },
+      { categoria: "Consumo próprio", pesoKg: escalaParte(38.5) },
+      { categoria: "Mudinha", pesoKg: escalaParte(21.2) },
+      { categoria: "Horta doméstica", pesoKg: escalaParte(15.4) },
+      { categoria: "Horta institucional", pesoKg: escalaParte(11.6) },
+      { categoria: "Laboratório DNUT", pesoKg: escalaParte(9.8) },
+      { categoria: "Pesquisa", pesoKg: escalaParte(7.2) },
+      { categoria: "Teste de receita", pesoKg: escalaParte(6.1) },
+      { categoria: "Demonstração", pesoKg: escalaParte(4.3) },
     ],
     topEspeciesRetiradas: {
       itens: [
-        { especie: "Alface", retiradas: 48, mudas: 32 },
-        { especie: "Tomate", retiradas: 39, mudas: 26 },
-        { especie: "Manjericão", retiradas: 27, mudas: 20 },
-        { especie: "Ora-pro-nóbis", retiradas: 22, mudas: 18 },
-        { especie: "Couve", retiradas: 18, mudas: 14 },
+        { especie: "Alface", retiradas: Math.round(48 * fatorEscala), mudas: Math.round(32 * fatorEscala) },
+        { especie: "Tomate", retiradas: Math.round(39 * fatorEscala), mudas: Math.round(26 * fatorEscala) },
+        { especie: "Manjericão", retiradas: Math.round(27 * fatorEscala), mudas: Math.round(20 * fatorEscala) },
+        { especie: "Ora-pro-nóbis", retiradas: Math.round(22 * fatorEscala), mudas: Math.round(18 * fatorEscala) },
+        { especie: "Couve", retiradas: Math.round(18 * fatorEscala), mudas: Math.round(14 * fatorEscala) },
       ],
-      outrasRetiradas: 34,
-      outrasMudas: 16,
-      totalRetiradas: 188,
-      totalMudas: 126,
-      totalEspecies: 29,
+      outrasRetiradas: Math.round(34 * fatorEscala),
+      outrasMudas: Math.round(16 * fatorEscala),
+      totalRetiradas: retiradasExibidas,
+      totalMudas: mudasExibidas,
+      totalEspecies: totalPlantasFiltradas === 0 ? 0 : Math.max(1, Math.round(29 * proporcaoPlantas)),
     },
     manejoFitossanitario: {
       pragas: [
-        { praga: "Pulgões", ativas: 30, resolvidas: 72 },
-        { praga: "Lagartas", ativas: 18, resolvidas: 42 },
-        { praga: "Cochonilhas", ativas: 12, resolvidas: 26 },
+        { praga: "Pulgões", ativas: Math.round(30 * proporcaoPlantas), resolvidas: Math.round(72 * proporcaoPlantas) },
+        { praga: "Lagartas", ativas: Math.round(18 * proporcaoPlantas), resolvidas: Math.round(42 * proporcaoPlantas) },
+        { praga: "Cochonilhas", ativas: Math.round(12 * proporcaoPlantas), resolvidas: Math.round(26 * proporcaoPlantas) },
       ],
-      totalAtivas: 60,
-      totalResolvidas: 140,
-      totalTratadas: 160,
-      totalMonitoradas: 40,
+      totalAtivas: Math.round(60 * proporcaoPlantas),
+      totalResolvidas: Math.round(140 * proporcaoPlantas),
+      totalTratadas: Math.round(160 * proporcaoPlantas),
+      totalMonitoradas: Math.round(40 * proporcaoPlantas),
       eficaciaPastas: [
-        { pasta: "Alho e pimenta", resolvidas: 72, tratadas: 80, percentualEficacia: 90.0 },
-        { pasta: "Neem", resolvidas: 43, tratadas: 50, percentualEficacia: 86.0 },
-        { pasta: "Sabão neutro", resolvidas: 25, tratadas: 30, percentualEficacia: 83.3 },
+        { pasta: "Alho e pimenta", resolvidas: Math.round(72 * proporcaoPlantas), tratadas: Math.round(80 * proporcaoPlantas), percentualEficacia: 90.0 },
+        { pasta: "Neem", resolvidas: Math.round(43 * proporcaoPlantas), tratadas: Math.round(50 * proporcaoPlantas), percentualEficacia: 86.0 },
+        { pasta: "Sabão neutro", resolvidas: Math.round(25 * proporcaoPlantas), tratadas: Math.round(30 * proporcaoPlantas), percentualEficacia: 83.3 },
       ],
     },
     engajamentoZeladoria: {
-      grupos: [
-        { grupoId: 1, grupo: "Folhosas", integrantes: 9, canteiros: 1 },
-        { grupoId: 2, grupo: "Tomates", integrantes: 7, canteiros: 1 },
-      ],
-      canteirosSemResponsavel: ["Canteiro C"],
-      totalIntegrantes: 16,
+      grupos: porGrupoBase.map((g) => ({
+        grupoId: g.grupoId,
+        grupo: g.grupo,
+        integrantes: g.integrantes,
+        canteiros: 1,
+      })),
+      canteirosSemResponsavel: linhasCanteiroFiltradas
+        .filter((l) => l.canteiroId !== null && l.grupoResponsavel === "Sem grupo")
+        .map((l) => l.canteiro),
+      totalIntegrantes: porGrupoBase.reduce((acc, g) => acc + g.integrantes, 0),
     },
     consolidado: {
-      porCanteiro: linhasCanteiroFiltradas,
-      porEspecie,
-      porGrupo,
+      porCanteiro: linhasCanteiroFiltradas.map(({ grupoId: _g, plantasSaudaveis: _p, ...linha }) => linha),
+      porEspecie: porEspecieBase,
+      porGrupo: porGrupoBase,
     },
   };
 }
@@ -291,35 +370,86 @@ async function obterRelatorioSupabase(
     supabase.from("grupo_pessoa").select("grupo_id, pessoa_id"),
     supabase.from("planta").select("id, especie_id, canteiro_id, status"),
     supabase.from("praga").select("id, nome"),
-    supabase.from("planta_praga").select("id, planta_id, praga_id, data_resolucao"),
+    supabase.from("planta_praga").select("id, planta_id, praga_id, data_observacao, data_resolucao"),
     supabase.from("pasta").select("id, nome"),
-    supabase.from("aplicacao_planta").select("aplicacao_id, planta_praga_id, aplicacao_pasta(pasta_id)"),
+    supabase
+      .from("aplicacao_planta")
+      .select("aplicacao_id, planta_id, planta_praga_id, aplicacao_pasta(pasta_id, data_aplicacao)"),
   ]);
 
   const especies = especiesRes.data ?? [];
-  const canteiros = canteirosRes.data ?? [];
-  const grupos = gruposRes.data ?? [];
+  const todosCanteiros = canteirosRes.data ?? [];
+  const todosGrupos = gruposRes.data ?? [];
   const grupoPessoas = grupoPessoaRes.data ?? [];
-  const plantas = (plantasRes.data ?? []).filter((p) => p.status === "ativa");
+  const todasPlantasAtivas = (plantasRes.data ?? []).filter((p) => p.status === "ativa");
   const pragas = pragasRes.data ?? [];
-  const plantaPragas = plantaPragaRes.data ?? [];
+  const todosPlantaPragas = plantaPragaRes.data ?? [];
   const pastas = pastasRes.data ?? [];
-  const aplicacoesPlanta = aplicacaoPlantaRes.data ?? [];
+  const todasAplicacoesPlanta = aplicacaoPlantaRes.data ?? [];
+
+  const grupoPorCanteiro = new Map<number, { id: number; nome: string }>();
+  for (const grupo of todosGrupos) {
+    if (grupo.canteiro_id !== null) {
+      grupoPorCanteiro.set(grupo.canteiro_id, { id: grupo.id, nome: grupo.nome });
+    }
+  }
+
+  const canteirosFiltrados = todosCanteiros.filter((c) => {
+    if (filtros.canteiroId === "entorno") return false;
+    if (filtros.canteiroId !== "todos" && String(c.id) !== filtros.canteiroId) return false;
+
+    const grupo = grupoPorCanteiro.get(c.id);
+    if (filtros.grupoId === "sem-grupo") return !grupo;
+    if (filtros.grupoId !== "todos") return String(grupo?.id ?? "") === filtros.grupoId;
+    return true;
+  });
+
+  const idsCanteirosPermitidos = new Set(canteirosFiltrados.map((c) => c.id));
+  const incluirEntorno =
+    (filtros.canteiroId === "todos" || filtros.canteiroId === "entorno") &&
+    filtros.grupoId === "todos";
+
+  const plantasFiltradas = todasPlantasAtivas.filter((p) => {
+    if (p.canteiro_id === null) {
+      return incluirEntorno;
+    }
+    return idsCanteirosPermitidos.has(p.canteiro_id);
+  });
+
+  const idsPlantasPermitidas = new Set(plantasFiltradas.map((p) => p.id));
+  const intervalo = intervaloDoPeriodo(filtros.periodo);
+
+  const plantaPragas = todosPlantaPragas.filter((pp) => {
+    if (!idsPlantasPermitidas.has(pp.planta_id)) return false;
+    if (!intervalo) return true;
+    return pp.data_observacao >= intervalo.inicio && pp.data_observacao <= intervalo.fim;
+  });
+
+  const aplicacoesPlanta = todasAplicacoesPlanta.filter((reg) => {
+    if (!idsPlantasPermitidas.has(reg.planta_id)) return false;
+    if (!intervalo) return true;
+    const pastaObj = Array.isArray(reg.aplicacao_pasta)
+      ? reg.aplicacao_pasta[0]
+      : reg.aplicacao_pasta;
+    const dataAp = pastaObj?.data_aplicacao;
+    return Boolean(dataAp && dataAp >= intervalo.inicio && dataAp <= intervalo.fim);
+  });
 
   const plantasComPragaAtiva = new Set(
     plantaPragas.filter((pp) => pp.data_resolucao === null).map((pp) => pp.planta_id)
   );
 
-  const totalPlantas = plantas.length;
-  const plantasSaudaveis = plantas.filter((p) => !plantasComPragaAtiva.has(p.id)).length;
-  const sanidadeGeral = totalPlantas > 0 ? Number(((plantasSaudaveis / totalPlantas) * 100).toFixed(1)) : 100;
+  const totalPlantas = plantasFiltradas.length;
+  const plantasSaudaveis = plantasFiltradas.filter((p) => !plantasComPragaAtiva.has(p.id)).length;
+  const sanidadeGeral =
+    totalPlantas > 0 ? Number(((plantasSaudaveis / totalPlantas) * 100).toFixed(1)) : 0;
 
-  const especiesPresentes = new Set(plantas.map((p) => p.especie_id)).size;
-  const emCanteiros = plantas.filter((p) => p.canteiro_id !== null).length;
-  const entorno = plantas.filter((p) => p.canteiro_id === null).length;
+  const especiesPresentes = new Set(plantasFiltradas.map((p) => p.especie_id)).size;
+  const emCanteiros = plantasFiltradas.filter((p) => p.canteiro_id !== null).length;
+  const entorno = plantasFiltradas.filter((p) => p.canteiro_id === null).length;
 
   const contagemPorEspecie = new Map<number, number>();
-  for (const planta of plantas) {
+  for (const planta of plantasFiltradas) {
     contagemPorEspecie.set(planta.especie_id, (contagemPorEspecie.get(planta.especie_id) ?? 0) + 1);
   }
 
@@ -350,15 +480,8 @@ async function obterRelatorioSupabase(
         ]
       : top3Especies;
 
-  const grupoPorCanteiro = new Map<number, { id: number; nome: string }>();
-  for (const grupo of grupos) {
-    if (grupo.canteiro_id !== null) {
-      grupoPorCanteiro.set(grupo.canteiro_id, { id: grupo.id, nome: grupo.nome });
-    }
-  }
-
-  const porCanteiro: ConsolidadoCanteiroLinha[] = canteiros.map((c) => {
-    const plantasCanteiro = plantas.filter((p) => p.canteiro_id === c.id);
+  const porCanteiro: ConsolidadoCanteiroLinha[] = canteirosFiltrados.map((c) => {
+    const plantasCanteiro = plantasFiltradas.filter((p) => p.canteiro_id === c.id);
     const saudaveis = plantasCanteiro.filter((p) => !plantasComPragaAtiva.has(p.id)).length;
     const grupo = grupoPorCanteiro.get(c.id);
     const areaM2 =
@@ -374,48 +497,73 @@ async function obterRelatorioSupabase(
       plantas: plantasCanteiro.length,
       colheitaKg: null,
       sanidadePercentual:
-        plantasCanteiro.length > 0 ? Number(((saudaveis / plantasCanteiro.length) * 100).toFixed(1)) : 100,
+        plantasCanteiro.length > 0
+          ? Number(((saudaveis / plantasCanteiro.length) * 100).toFixed(1))
+          : 0,
     };
   });
 
-  const plantasEntorno = plantas.filter((p) => p.canteiro_id === null);
-  const saudaveisEntorno = plantasEntorno.filter((p) => !plantasComPragaAtiva.has(p.id)).length;
-  porCanteiro.push({
-    canteiroId: null,
-    canteiro: "Sem canteiro / Entorno",
-    grupoResponsavel: "—",
-    areaM2: null,
-    plantas: plantasEntorno.length,
-    colheitaKg: null,
-    sanidadePercentual:
-      plantasEntorno.length > 0 ? Number(((saudaveisEntorno / plantasEntorno.length) * 100).toFixed(1)) : 100,
-  });
-
-  const porEspecie: ConsolidadoEspecieLinha[] = especies.map((e) => {
-    const plantasEspecie = plantas.filter((p) => p.especie_id === e.id);
-    const saudaveis = plantasEspecie.filter((p) => !plantasComPragaAtiva.has(p.id)).length;
-    return {
-      especieId: e.id,
-      especie: e.nome_popular,
-      tipo: "—",
-      origem: "—",
-      quantidadePlantas: plantasEspecie.length,
+  if (incluirEntorno) {
+    const plantasEntorno = plantasFiltradas.filter((p) => p.canteiro_id === null);
+    const saudaveisEntorno = plantasEntorno.filter((p) => !plantasComPragaAtiva.has(p.id)).length;
+    porCanteiro.push({
+      canteiroId: null,
+      canteiro: "Sem canteiro / Entorno",
+      grupoResponsavel: "—",
+      areaM2: null,
+      plantas: plantasEntorno.length,
+      colheitaKg: null,
       sanidadePercentual:
-        plantasEspecie.length > 0 ? Number(((saudaveis / plantasEspecie.length) * 100).toFixed(1)) : 100,
-      mudasDistribuidas: null,
-    };
+        plantasEntorno.length > 0
+          ? Number(((saudaveisEntorno / plantasEntorno.length) * 100).toFixed(1))
+          : 0,
+    });
+  }
+
+  const porEspecie: ConsolidadoEspecieLinha[] = especies
+    .map((e) => {
+      const plantasEspecie = plantasFiltradas.filter((p) => p.especie_id === e.id);
+      const saudaveis = plantasEspecie.filter((p) => !plantasComPragaAtiva.has(p.id)).length;
+      return {
+        especieId: e.id,
+        especie: e.nome_popular,
+        tipo: "—",
+        origem: "—",
+        quantidadePlantas: plantasEspecie.length,
+        sanidadePercentual:
+          plantasEspecie.length > 0
+            ? Number(((saudaveis / plantasEspecie.length) * 100).toFixed(1))
+            : 0,
+        mudasDistribuidas: null,
+      };
+    })
+    .filter((item) => item.quantidadePlantas > 0);
+
+  const gruposFiltrados = todosGrupos.filter((g) => {
+    if (filtros.grupoId === "sem-grupo") return false;
+    if (filtros.grupoId !== "todos" && String(g.id) !== filtros.grupoId) return false;
+    if (filtros.canteiroId === "entorno") return false;
+    if (filtros.canteiroId !== "todos" && String(g.canteiro_id ?? "") !== filtros.canteiroId) {
+      return false;
+    }
+    return true;
   });
 
+  const idsGruposPermitidos = new Set(gruposFiltrados.map((g) => g.id));
   const integrantesPorGrupo = new Map<number, number>();
   const pessoasUnicas = new Set<number>();
+
   for (const gp of grupoPessoas) {
+    if (!idsGruposPermitidos.has(gp.grupo_id)) continue;
     integrantesPorGrupo.set(gp.grupo_id, (integrantesPorGrupo.get(gp.grupo_id) ?? 0) + 1);
     pessoasUnicas.add(gp.pessoa_id);
   }
 
-  const porGrupo: ConsolidadoGrupoLinha[] = grupos.map((g) => {
-    const canteiro = canteiros.find((c) => c.id === g.canteiro_id);
-    const plantasGrupo = g.canteiro_id ? plantas.filter((p) => p.canteiro_id === g.canteiro_id) : [];
+  const porGrupo: ConsolidadoGrupoLinha[] = gruposFiltrados.map((g) => {
+    const canteiro = todosCanteiros.find((c) => c.id === g.canteiro_id);
+    const plantasGrupo = g.canteiro_id
+      ? plantasFiltradas.filter((p) => p.canteiro_id === g.canteiro_id)
+      : [];
     const saudaveis = plantasGrupo.filter((p) => !plantasComPragaAtiva.has(p.id)).length;
 
     return {
@@ -425,7 +573,7 @@ async function obterRelatorioSupabase(
       integrantes: integrantesPorGrupo.get(g.id) ?? 0,
       plantasSobCuidado: plantasGrupo.length,
       sanidadePercentual:
-        plantasGrupo.length > 0 ? Number(((saudaveis / plantasGrupo.length) * 100).toFixed(1)) : 100,
+        plantasGrupo.length > 0 ? Number(((saudaveis / plantasGrupo.length) * 100).toFixed(1)) : 0,
     };
   });
 
@@ -443,7 +591,9 @@ async function obterRelatorioSupabase(
 
   for (const reg of aplicacoesPlanta) {
     if (!reg.planta_praga_id) continue;
-    const pastaObj = Array.isArray(reg.aplicacao_pasta) ? reg.aplicacao_pasta[0] : reg.aplicacao_pasta;
+    const pastaObj = Array.isArray(reg.aplicacao_pasta)
+      ? reg.aplicacao_pasta[0]
+      : reg.aplicacao_pasta;
     const pastaId = pastaObj?.pasta_id;
     if (!pastaId) continue;
 
@@ -463,13 +613,14 @@ async function obterRelatorioSupabase(
         pasta: pa.nome,
         resolvidas: st.resolvidas,
         tratadas: st.tratadas,
-        percentualEficacia: st.tratadas > 0 ? Number(((st.resolvidas / st.tratadas) * 100).toFixed(1)) : 0,
+        percentualEficacia:
+          st.tratadas > 0 ? Number(((st.resolvidas / st.tratadas) * 100).toFixed(1)) : 0,
       };
     })
     .filter((item) => item.tratadas > 0)
     .sort((a, b) => b.percentualEficacia - a.percentualEficacia);
 
-  const canteirosSemResponsavel = canteiros
+  const canteirosSemResponsavel = canteirosFiltrados
     .filter((c) => !grupoPorCanteiro.has(c.id))
     .map((c) => c.nome);
 
@@ -491,12 +642,12 @@ async function obterRelatorioSupabase(
       periodos: baseMock.opcoesFiltro.periodos,
       canteiros: [
         { valor: "todos", rotulo: "Todos + entorno" },
-        ...canteiros.map((c) => ({ valor: String(c.id), rotulo: c.nome })),
+        ...todosCanteiros.map((c) => ({ valor: String(c.id), rotulo: c.nome })),
         { valor: "entorno", rotulo: "Fora de canteiros (entorno)" },
       ],
       grupos: [
         { valor: "todos", rotulo: "Todos" },
-        ...grupos.map((g) => ({ valor: String(g.id), rotulo: g.nome })),
+        ...todosGrupos.map((g) => ({ valor: String(g.id), rotulo: g.nome })),
         { valor: "sem-grupo", rotulo: "Sem grupo" },
       ],
     },
@@ -545,7 +696,7 @@ async function obterRelatorioSupabase(
       eficaciaPastas,
     },
     engajamentoZeladoria: {
-      grupos: grupos.map((g) => ({
+      grupos: gruposFiltrados.map((g) => ({
         grupoId: g.id,
         grupo: g.nome,
         integrantes: integrantesPorGrupo.get(g.id) ?? 0,
