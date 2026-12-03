@@ -11,6 +11,8 @@ import {
 } from "@/components/ui/card";
 import { obterRelatorioInstitucional } from "@/lib/relatorios/service";
 import { BarraFiltrosRelatorio } from "./barra-filtros-relatorio";
+import { GraficoCultivoAtivo } from "./grafico-cultivo-ativo";
+import { GraficoProducaoRelatorio } from "./grafico-producao-relatorio";
 import { GridKpisRelatorio } from "./grid-kpis-relatorio";
 
 export const metadata: Metadata = { title: "Relatórios · Horta Comunitária" };
@@ -80,6 +82,16 @@ export default async function PaginaRelatorios({ searchParams }: PageProps<"/rel
       />
 
       <GridKpisRelatorio kpis={relatorio.kpis} />
+
+      <section aria-label="Gráficos principais" className="grid gap-4 lg:grid-cols-12">
+        <GraficoProducaoRelatorio
+          producaoSemestral={relatorio.producaoSemestral}
+          porPartePlanta={relatorio.porPartePlanta}
+          porDestino={relatorio.porDestino}
+        />
+
+        <GraficoCultivoAtivo cultivoAtivo={relatorio.cultivoAtivo} />
+      </section>
 
       <Card className="gap-4 py-5">
         <CardHeader className="px-5">
