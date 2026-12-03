@@ -9,9 +9,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { obterRelatorioInstitucional } from "@/lib/relatorios/service";
 import { BarraFiltrosRelatorio } from "./barra-filtros-relatorio";
+import { GridKpisRelatorio } from "./grid-kpis-relatorio";
 
 export const metadata: Metadata = { title: "Relatórios · Horta Comunitária" };
 
@@ -33,13 +33,6 @@ export default async function PaginaRelatorios({ searchParams }: PageProps<"/rel
     },
     "mock"
   );
-
-  const cartoesKpi = [
-    { titulo: "Colheita Total", dados: relatorio.kpis.colheitaTotal },
-    { titulo: "Biodiversidade Ativa", dados: relatorio.kpis.biodiversidadeAtiva },
-    { titulo: "Mudas Distribuídas", dados: relatorio.kpis.mudasDistribuidas },
-    { titulo: "Sanidade Vegetal", dados: relatorio.kpis.sanidadeVegetal },
-  ];
 
   return (
     <div className="space-y-6">
@@ -86,22 +79,7 @@ export default async function PaginaRelatorios({ searchParams }: PageProps<"/rel
         opcoes={relatorio.opcoesFiltro}
       />
 
-      <section aria-label="Indicadores principais" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {cartoesKpi.map((cartao) => (
-          <Card key={cartao.titulo} className="justify-between gap-3 py-5">
-            <CardContent className="space-y-1 px-5">
-              <p className="text-xs font-medium text-muted-foreground">{cartao.titulo}</p>
-              <p className="text-2xl font-bold tracking-tight">{cartao.dados.valorPrincipal}</p>
-              <p className="text-xs text-muted-foreground">{cartao.dados.subtitulo}</p>
-              <p className="pt-1 text-xs font-medium text-primary">{cartao.dados.detalheDestaque}</p>
-            </CardContent>
-            <div className="px-5">
-              <Separator className="mb-2" />
-              <p className="text-[11px] text-muted-foreground">{cartao.dados.rodapeFonte}</p>
-            </div>
-          </Card>
-        ))}
-      </section>
+      <GridKpisRelatorio kpis={relatorio.kpis} />
 
       <Card className="gap-4 py-5">
         <CardHeader className="px-5">

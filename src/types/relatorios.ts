@@ -1,5 +1,7 @@
 export type FonteDadosRelatorio = "mock" | "supabase" | "hibrido";
 
+export type TomDestaqueKpi = "positivo" | "negativo" | "neutro";
+
 export interface FiltrosRelatorio {
   periodo: string;
   canteiroId: string;
@@ -21,6 +23,8 @@ export interface KpiRelatorio {
   valorPrincipal: string;
   subtitulo: string;
   detalheDestaque: string;
+  tomDestaque?: TomDestaqueKpi;
+  variacaoPercentual?: number | null;
   rodapeFonte: string;
 }
 

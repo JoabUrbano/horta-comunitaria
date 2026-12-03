@@ -34,6 +34,10 @@ function intervaloDoPeriodo(periodo: string): { inicio: string; fim: string } | 
 }
 
 function obterRelatorioMock(filtros: FiltrosRelatorio): RelatorioInstitucionalDTO {
+  const TOTAL_COLHEITA_KG = 114.1;
+  const TOTAL_RETIRADAS = 188;
+  const TOTAL_MUDAS = 126;
+
   const catalogoCanteiros: Array<
     ConsolidadoCanteiroLinha & { grupoId: string; plantasSaudaveis: number }
   > = [
@@ -97,12 +101,14 @@ function obterRelatorioMock(filtros: FiltrosRelatorio): RelatorioInstitucionalDT
     return passaCanteiro && passaGrupo;
   });
 
+  const totalPlantasBase = catalogoCanteiros.reduce((acc, l) => acc + l.plantas, 0);
   const totalPlantasFiltradas = linhasCanteiroFiltradas.reduce((acc, l) => acc + l.plantas, 0);
   const plantasSaudaveisFiltradas = linhasCanteiroFiltradas.reduce(
     (acc, l) => acc + l.plantasSaudaveis,
     0
   );
-  const proporcaoPlantas = totalPlantasFiltradas / 520;
+  const proporcaoPlantas =
+    totalPlantasBase > 0 ? totalPlantasFiltradas / totalPlantasBase : 0;
   const sanidadeFiltrada =
     totalPlantasFiltradas > 0
       ? Number(((plantasSaudaveisFiltradas / totalPlantasFiltradas) * 100).toFixed(1))
@@ -128,14 +134,19 @@ function obterRelatorioMock(filtros: FiltrosRelatorio): RelatorioInstitucionalDT
     0
   );
   const fatorEscala =
-    (filtros.periodo === "historico" ? 1 : totalColheitaPeriodo / 114.1) * proporcaoPlantas;
+    (filtros.periodo === "historico" ? 1 : totalColheitaPeriodo / TOTAL_COLHEITA_KG) *
+    proporcaoPlantas;
 
   const colheitaExibida =
     filtros.periodo === "historico" && proporcaoPlantas === 1
-      ? 114.1
-      : Number((114.1 * fatorEscala).toFixed(1));
-  const retiradasExibidas = Math.round(188 * fatorEscala);
-  const mudasExibidas = Math.round(126 * fatorEscala);
+      ? TOTAL_COLHEITA_KG
+      : Number((TOTAL_COLHEITA_KG * fatorEscala).toFixed(1));
+  const retiradasExibidas = Math.round(TOTAL_RETIRADAS * fatorEscala);
+  const mudasExibidas = Math.round(TOTAL_MUDAS * fatorEscala);
+
+  const variacaoSemestralColheita = 10.6;
+  const pancMedicinaisFiltradas = Math.round(74 * proporcaoPlantas);
+  const nativasFiltradas = Math.round(43 * proporcaoPlantas);
 
   const emCanteirosFiltradas = linhasCanteiroFiltradas
     .filter((l) => l.canteiroId !== null)
@@ -227,9 +238,11 @@ function obterRelatorioMock(filtros: FiltrosRelatorio): RelatorioInstitucionalDT
       colheitaTotal: {
         valorPrincipal: `${colheitaExibida.toFixed(1).replace(".", ",")} kg`,
         subtitulo: `${retiradasExibidas} retiradas`,
+        variacaoPercentual: variacaoSemestralColheita,
+        tomDestaque: "positivo",
         detalheDestaque:
           filtros.periodo === "historico"
-            ? "+10,6% vs semestre ant. (fictício)"
+            ? `+${variacaoSemestralColheita.toFixed(1).replace(".", ",")}% vs semestre ant. (fictício)`
             : `Recorte ${filtros.periodo} (fictício)`,
         rodapeFonte: "Histórico • método não informado",
       },
@@ -239,18 +252,21 @@ function obterRelatorioMock(filtros: FiltrosRelatorio): RelatorioInstitucionalDT
             ? "0/143"
             : `${Math.max(1, Math.round(88 * proporcaoPlantas))}/143`,
         subtitulo: "espécies presentes / inventariadas",
-        detalheDestaque: `${emCanteirosFiltradas} em canteiros • ${entornoFiltradas} no entorno`,
+        tomDestaque: "positivo",
+        detalheDestaque: `${pancMedicinaisFiltradas} PANC/medicinais • ${nativasFiltradas} nativas`,
         rodapeFonte: "Inventário de campo • histórico",
       },
       mudasDistribuidas: {
         valorPrincipal: String(mudasExibidas),
         subtitulo: `unidades • ${totalPlantasFiltradas === 0 ? 0 : Math.max(1, Math.round(29 * proporcaoPlantas))} espécies`,
+        tomDestaque: "positivo",
         detalheDestaque: "Cultivadas e distribuídas",
         rodapeFonte: "Histórico • Mudas_por_especie",
       },
       sanidadeVegetal: {
         valorPrincipal: `${sanidadeFiltrada.toFixed(1).replace(".", ",")}%`,
         subtitulo: `${plantasSaudaveisFiltradas}/${totalPlantasFiltradas} plantas sem praga ativa`,
+        tomDestaque: "neutro",
         detalheDestaque: "Exemplo fictício • dados demonstrativos",
         rodapeFonte: "PLANTA + PLANTA_PRAGA",
       },
@@ -269,10 +285,26 @@ function obterRelatorioMock(filtros: FiltrosRelatorio): RelatorioInstitucionalDT
       emCanteiros: emCanteirosFiltradas,
       entorno: entornoFiltradas,
       distribuicao: [
-        { especie: "Alface", quantidade: Math.round(130 * proporcaoPlantas), percentual: totalPlantasFiltradas > 0 ? 25 : 0 },
-        { especie: "Tomate", quantidade: Math.round(104 * proporcaoPlantas), percentual: totalPlantasFiltradas > 0 ? 20 : 0 },
-        { especie: "Manjericão", quantidade: Math.round(52 * proporcaoPlantas), percentual: totalPlantasFiltradas > 0 ? 10 : 0 },
-        { especie: "Outras", quantidade: Math.round(234 * proporcaoPlantas), percentual: totalPlantasFiltradas > 0 ? 45 : 0 },
+        {
+          especie: "Alface",
+          quantidade: Math.round(130 * proporcaoPlantas),
+          percentual: totalPlantasFiltradas > 0 ? 25 : 0,
+        },
+        {
+          especie: "Tomate",
+          quantidade: Math.round(104 * proporcaoPlantas),
+          percentual: totalPlantasFiltradas > 0 ? 20 : 0,
+        },
+        {
+          especie: "Manjericão",
+          quantidade: Math.round(52 * proporcaoPlantas),
+          percentual: totalPlantasFiltradas > 0 ? 10 : 0,
+        },
+        {
+          especie: "Outras",
+          quantidade: Math.round(234 * proporcaoPlantas),
+          percentual: totalPlantasFiltradas > 0 ? 45 : 0,
+        },
       ],
     },
     porPartePlanta: [
@@ -298,32 +330,80 @@ function obterRelatorioMock(filtros: FiltrosRelatorio): RelatorioInstitucionalDT
     ],
     topEspeciesRetiradas: {
       itens: [
-        { especie: "Alface", retiradas: Math.round(48 * fatorEscala), mudas: Math.round(32 * fatorEscala) },
-        { especie: "Tomate", retiradas: Math.round(39 * fatorEscala), mudas: Math.round(26 * fatorEscala) },
-        { especie: "Manjericão", retiradas: Math.round(27 * fatorEscala), mudas: Math.round(20 * fatorEscala) },
-        { especie: "Ora-pro-nóbis", retiradas: Math.round(22 * fatorEscala), mudas: Math.round(18 * fatorEscala) },
-        { especie: "Couve", retiradas: Math.round(18 * fatorEscala), mudas: Math.round(14 * fatorEscala) },
+        {
+          especie: "Alface",
+          retiradas: Math.round(48 * fatorEscala),
+          mudas: Math.round(32 * fatorEscala),
+        },
+        {
+          especie: "Tomate",
+          retiradas: Math.round(39 * fatorEscala),
+          mudas: Math.round(26 * fatorEscala),
+        },
+        {
+          especie: "Manjericão",
+          retiradas: Math.round(27 * fatorEscala),
+          mudas: Math.round(20 * fatorEscala),
+        },
+        {
+          especie: "Ora-pro-nóbis",
+          retiradas: Math.round(22 * fatorEscala),
+          mudas: Math.round(18 * fatorEscala),
+        },
+        {
+          especie: "Couve",
+          retiradas: Math.round(18 * fatorEscala),
+          mudas: Math.round(14 * fatorEscala),
+        },
       ],
       outrasRetiradas: Math.round(34 * fatorEscala),
       outrasMudas: Math.round(16 * fatorEscala),
       totalRetiradas: retiradasExibidas,
       totalMudas: mudasExibidas,
-      totalEspecies: totalPlantasFiltradas === 0 ? 0 : Math.max(1, Math.round(29 * proporcaoPlantas)),
+      totalEspecies:
+        totalPlantasFiltradas === 0 ? 0 : Math.max(1, Math.round(29 * proporcaoPlantas)),
     },
     manejoFitossanitario: {
       pragas: [
-        { praga: "Pulgões", ativas: Math.round(30 * proporcaoPlantas), resolvidas: Math.round(72 * proporcaoPlantas) },
-        { praga: "Lagartas", ativas: Math.round(18 * proporcaoPlantas), resolvidas: Math.round(42 * proporcaoPlantas) },
-        { praga: "Cochonilhas", ativas: Math.round(12 * proporcaoPlantas), resolvidas: Math.round(26 * proporcaoPlantas) },
+        {
+          praga: "Pulgões",
+          ativas: Math.round(30 * proporcaoPlantas),
+          resolvidas: Math.round(72 * proporcaoPlantas),
+        },
+        {
+          praga: "Lagartas",
+          ativas: Math.round(18 * proporcaoPlantas),
+          resolvidas: Math.round(42 * proporcaoPlantas),
+        },
+        {
+          praga: "Cochonilhas",
+          ativas: Math.round(12 * proporcaoPlantas),
+          resolvidas: Math.round(26 * proporcaoPlantas),
+        },
       ],
       totalAtivas: Math.round(60 * proporcaoPlantas),
       totalResolvidas: Math.round(140 * proporcaoPlantas),
       totalTratadas: Math.round(160 * proporcaoPlantas),
       totalMonitoradas: Math.round(40 * proporcaoPlantas),
       eficaciaPastas: [
-        { pasta: "Alho e pimenta", resolvidas: Math.round(72 * proporcaoPlantas), tratadas: Math.round(80 * proporcaoPlantas), percentualEficacia: 90.0 },
-        { pasta: "Neem", resolvidas: Math.round(43 * proporcaoPlantas), tratadas: Math.round(50 * proporcaoPlantas), percentualEficacia: 86.0 },
-        { pasta: "Sabão neutro", resolvidas: Math.round(25 * proporcaoPlantas), tratadas: Math.round(30 * proporcaoPlantas), percentualEficacia: 83.3 },
+        {
+          pasta: "Alho e pimenta",
+          resolvidas: Math.round(72 * proporcaoPlantas),
+          tratadas: Math.round(80 * proporcaoPlantas),
+          percentualEficacia: 90.0,
+        },
+        {
+          pasta: "Neem",
+          resolvidas: Math.round(43 * proporcaoPlantas),
+          tratadas: Math.round(50 * proporcaoPlantas),
+          percentualEficacia: 86.0,
+        },
+        {
+          pasta: "Sabão neutro",
+          resolvidas: Math.round(25 * proporcaoPlantas),
+          tratadas: Math.round(30 * proporcaoPlantas),
+          percentualEficacia: 83.3,
+        },
       ],
     },
     engajamentoZeladoria: {
@@ -339,7 +419,15 @@ function obterRelatorioMock(filtros: FiltrosRelatorio): RelatorioInstitucionalDT
       totalIntegrantes: porGrupoBase.reduce((acc, g) => acc + g.integrantes, 0),
     },
     consolidado: {
-      porCanteiro: linhasCanteiroFiltradas.map(({ grupoId: _g, plantasSaudaveis: _p, ...linha }) => linha),
+      porCanteiro: linhasCanteiroFiltradas.map((linha) => ({
+        canteiroId: linha.canteiroId,
+        canteiro: linha.canteiro,
+        grupoResponsavel: linha.grupoResponsavel,
+        areaM2: linha.areaM2,
+        plantas: linha.plantas,
+        colheitaKg: linha.colheitaKg,
+        sanidadePercentual: linha.sanidadePercentual,
+      })),
       porEspecie: porEspecieBase,
       porGrupo: porGrupoBase,
     },
@@ -657,13 +745,16 @@ async function obterRelatorioSupabase(
         : {
             valorPrincipal: "—",
             subtitulo: "Sem registros no banco V1",
+            variacaoPercentual: null,
+            tomDestaque: "neutro",
             detalheDestaque: "Aguardando módulo de colheita",
             rodapeFonte: "Schema V1",
           },
       biodiversidadeAtiva: {
         valorPrincipal: `${especiesPresentes}/${especies.length}`,
         subtitulo: "espécies presentes / catalogadas",
-        detalheDestaque: `${emCanteiros} plantas em canteiros • ${entorno} no entorno`,
+        tomDestaque: "positivo",
+        detalheDestaque: `${emCanteiros} em canteiros • ${entorno} no entorno`,
         rodapeFonte: "ESPECIE + PLANTA",
       },
       mudasDistribuidas: incluirFallbackHistorico
@@ -671,12 +762,15 @@ async function obterRelatorioSupabase(
         : {
             valorPrincipal: "—",
             subtitulo: "Sem registros no banco V1",
+            variacaoPercentual: null,
+            tomDestaque: "neutro",
             detalheDestaque: "Aguardando módulo de mudas",
             rodapeFonte: "Schema V1",
           },
       sanidadeVegetal: {
         valorPrincipal: `${String(sanidadeGeral).replace(".", ",")}%`,
         subtitulo: `${plantasSaudaveis}/${totalPlantas} plantas sem praga ativa`,
+        tomDestaque: "positivo",
         detalheDestaque: "Cálculo em tempo real",
         rodapeFonte: "PLANTA + PLANTA_PRAGA",
       },
