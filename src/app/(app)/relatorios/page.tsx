@@ -2,17 +2,11 @@ import { BarChart3, Download, FileText } from "lucide-react";
 import type { Metadata } from "next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { obterRelatorioInstitucional } from "@/lib/relatorios/service";
 import { BarraFiltrosRelatorio } from "./barra-filtros-relatorio";
 import { CardEngajamentoZeladoria } from "./card-engajamento-zeladoria";
 import { CardManejoFitossanitario } from "./card-manejo-fitossanitario";
+import { ConsolidadoInstitucional } from "./consolidado-institucional";
 import { GraficoBarrasHorizontais } from "./grafico-barras-horizontais";
 import { GraficoCultivoAtivo } from "./grafico-cultivo-ativo";
 import { GraficoProducaoRelatorio } from "./grafico-producao-relatorio";
@@ -127,59 +121,7 @@ export default async function PaginaRelatorios({ searchParams }: PageProps<"/rel
         <CardEngajamentoZeladoria dados={relatorio.engajamentoZeladoria} />
       </section>
 
-      <Card className="gap-4 py-5">
-        <CardHeader className="px-5">
-          <div className="flex flex-wrap items-baseline gap-3">
-            <CardTitle className="text-base">Consolidado Institucional</CardTitle>
-            <CardDescription className="text-xs">
-              Histórico e exemplo operacional fictício
-            </CardDescription>
-          </div>
-        </CardHeader>
-
-        <CardContent className="px-5">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b text-xs text-muted-foreground">
-                  <th className="pb-2.5 font-medium">Canteiro</th>
-                  <th className="pb-2.5 font-medium">Grupo Responsável</th>
-                  <th className="pb-2.5 text-right font-medium">Área (m²)</th>
-                  <th className="pb-2.5 text-right font-medium">Plantas</th>
-                  <th className="pb-2.5 text-right font-medium">Colheita (kg)</th>
-                  <th className="pb-2.5 text-right font-medium">Sanidade (%)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {relatorio.consolidado.porCanteiro.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="py-6 text-center text-sm text-muted-foreground">
-                      Nenhum registro encontrado para a combinação de filtros selecionada.
-                    </td>
-                  </tr>
-                ) : (
-                  relatorio.consolidado.porCanteiro.map((linha) => (
-                    <tr key={linha.canteiro}>
-                      <td className="py-2.5 font-medium">{linha.canteiro}</td>
-                      <td className="py-2.5 text-muted-foreground">{linha.grupoResponsavel}</td>
-                      <td className="py-2.5 text-right text-muted-foreground">
-                        {linha.areaM2 !== null ? linha.areaM2.toFixed(2).replace(".", ",") : "—"}
-                      </td>
-                      <td className="py-2.5 text-right">{linha.plantas}</td>
-                      <td className="py-2.5 text-right text-muted-foreground">
-                        {linha.colheitaKg !== null ? linha.colheitaKg.toFixed(1).replace(".", ",") : "—"}
-                      </td>
-                      <td className="py-2.5 text-right">
-                        {linha.sanidadePercentual.toFixed(1).replace(".", ",")}%
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+      <ConsolidadoInstitucional consolidado={relatorio.consolidado} />
     </div>
   );
 }
