@@ -11,6 +11,8 @@ import {
 } from "@/components/ui/card";
 import { obterRelatorioInstitucional } from "@/lib/relatorios/service";
 import { BarraFiltrosRelatorio } from "./barra-filtros-relatorio";
+import { CardEngajamentoZeladoria } from "./card-engajamento-zeladoria";
+import { CardManejoFitossanitario } from "./card-manejo-fitossanitario";
 import { GraficoBarrasHorizontais } from "./grafico-barras-horizontais";
 import { GraficoCultivoAtivo } from "./grafico-cultivo-ativo";
 import { GraficoProducaoRelatorio } from "./grafico-producao-relatorio";
@@ -114,6 +116,15 @@ export default async function PaginaRelatorios({ searchParams }: PageProps<"/rel
         />
 
         <GraficoTopEspeciesRetiradas dados={relatorio.topEspeciesRetiradas} />
+      </section>
+
+      <section
+        aria-label="Manejo fitossanitário e engajamento"
+        className="grid gap-4 lg:grid-cols-12"
+      >
+        <CardManejoFitossanitario dados={relatorio.manejoFitossanitario} />
+
+        <CardEngajamentoZeladoria dados={relatorio.engajamentoZeladoria} />
       </section>
 
       <Card className="gap-4 py-5">
