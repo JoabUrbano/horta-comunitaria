@@ -11,8 +11,10 @@ import {
 } from "@/components/ui/card";
 import { obterRelatorioInstitucional } from "@/lib/relatorios/service";
 import { BarraFiltrosRelatorio } from "./barra-filtros-relatorio";
+import { GraficoBarrasHorizontais } from "./grafico-barras-horizontais";
 import { GraficoCultivoAtivo } from "./grafico-cultivo-ativo";
 import { GraficoProducaoRelatorio } from "./grafico-producao-relatorio";
+import { GraficoTopEspeciesRetiradas } from "./grafico-top-especies-retiradas";
 import { GridKpisRelatorio } from "./grid-kpis-relatorio";
 
 export const metadata: Metadata = { title: "Relatórios · Horta Comunitária" };
@@ -91,6 +93,27 @@ export default async function PaginaRelatorios({ searchParams }: PageProps<"/rel
         />
 
         <GraficoCultivoAtivo cultivoAtivo={relatorio.cultivoAtivo} />
+      </section>
+
+      <section
+        aria-label="Detalhamento de colheita e retiradas"
+        className="grid gap-4 lg:grid-cols-3"
+      >
+        <GraficoBarrasHorizontais
+          titulo="Por Parte da Planta"
+          subtitulo="Peso (kg) • distribuição fictícia"
+          itens={relatorio.porPartePlanta}
+          corBarra="var(--primary)"
+        />
+
+        <GraficoBarrasHorizontais
+          titulo="Destino"
+          subtitulo="Peso (kg) • distribuição fictícia"
+          itens={relatorio.porDestino}
+          corBarra="var(--chart-3)"
+        />
+
+        <GraficoTopEspeciesRetiradas dados={relatorio.topEspeciesRetiradas} />
       </section>
 
       <Card className="gap-4 py-5">
