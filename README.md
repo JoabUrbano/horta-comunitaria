@@ -1,6 +1,6 @@
 # Horta Comunitária
 
-App para gerenciar uma horta comunitária: espécies, plantas, canteiros, pragas, pastas (defensivos caseiros) e as pessoas e grupos que cuidam de cada canteiro, com histórico das aplicações em cada planta.
+App para gerenciar uma horta comunitária: espécies, plantas, canteiros, pragas, pastas (defensivos caseiros), as pessoas e grupos que cuidam de cada canteiro e a prestação de contas institucional, com histórico das aplicações em cada planta.
 
 Um código só para celular e computador: site responsivo, pensado primeiro para o celular.
 
@@ -25,19 +25,20 @@ pnpm dev
 pnpm test      # testes das validações
 ```
 
-### 2. Login e cadastro (só na primeira vez, no painel do Supabase)
+### 2. Banco de dados, login e cadastro (só na primeira vez, no painel do Supabase)
 
-1. **SQL Editor:** rode [`supabase/migrations/20261124120000_cadastro_cria_pessoa.sql`](supabase/migrations/20261124120000_cadastro_cria_pessoa.sql). Ele faz o cadastro criar a `pessoa` sozinho.
+1. **SQL Editor (ou via `pnpm dlx supabase db push`):** rode as migrations em ordem cronológica:
+   - [`supabase/migrations/20261119120000_schema_inicial.sql`](supabase/migrations/20261119120000_schema_inicial.sql) — cria as tabelas base e ativa o RLS.
+   - [`supabase/migrations/20261124120000_cadastro_cria_pessoa.sql`](supabase/migrations/20261124120000_cadastro_cria_pessoa.sql) — cria o gatilho que vincula o cadastro à tabela `pessoa`.
+   - [`supabase/migrations/20261203120000_relatorios_views_rpcs.sql`](supabase/migrations/20261203120000_relatorios_views_rpcs.sql) — cria as views analíticas e a RPC de prestação de contas.
 2. **Authentication > URL Configuration > Redirect URLs:** adicione `http://localhost:3000/**` (e, quando publicar, o endereço do site com `/**`). Sem isso, o link do e-mail de confirmação não volta para o app.
-
-O e-mail de confirmação sai pelo servidor de e-mail gratuito do Supabase, que só envia poucos e-mails por hora. Para uso real, configure um SMTP próprio em **Authentication > Emails > SMTP Settings**.
 
 ## Estrutura de pastas
 
 ```
 src/
   app/
-    (app)/             telas de quem está logado: início, canteiros, espécies, pastas
+    (app)/             telas de quem está logado: início, canteiros, espécies, pastas e relatórios
     login/, registro/  telas de entrar e criar conta
     auth/actions.ts    entrar, cadastrar e sair (rodam no servidor)
     auth/callback/     destino do link de confirmação do e-mail
@@ -45,14 +46,19 @@ src/
     ui/                componentes do shadcn/ui (o mesmo kit dos apps Comigo)
     layout/            topo, menu lateral, rodapé e menu da conta
     gerenciar/         tela padrão de "Gerenciar X" (busca, cartões, cadastro e exclusão)
-  lib/validacao.ts     regras dos formulários (usadas na tela e no servidor)
-  lib/dados-exemplo.ts dados das telas de gerenciar enquanto não falam com o banco
-  lib/supabase/
-    server.ts          cliente do Supabase para o servidor (lê a sessão nos cookies)
-    client.ts          cliente do Supabase para componentes "use client"
+  lib/
+    relatorios/
+      service.ts       agregação dos indicadores institucionais (mock, supabase ou híbrido)
+    supabase/
+      server.ts        cliente do Supabase para o servidor (lê a sessão nos cookies)
+      client.ts        cliente do Supabase para componentes "use client"
+    validacao.ts       regras dos formulários (usadas na tela e no servidor)
+    dados-exemplo.ts   dados das telas de gerenciar enquanto não falam com o banco
+  types/
+    relatorios.ts      contratos TypeScript (DTO) da tela de prestação de contas
   proxy.ts             renova a sessão e manda quem não está logado para /login
 supabase/
-  migrations/          criação do banco, em ordem de data
+  migrations/          criação do banco, views e RPCs, em ordem de data
   seed.sql             dados de exemplo
 ```
 
@@ -73,6 +79,8 @@ supabase/
 - **`grupo_pessoa`** é N:N: um grupo tem várias pessoas e uma pessoa pode participar de mais de um grupo. Se a regra for "cada pessoa em um grupo só", basta um `UNIQUE (pessoa_id)` nessa tabela.
 - **Segurança (RLS):** no Supabase o navegador fala direto com o banco, então toda tabela tem RLS ligado. Regra inicial: visitante só **lê** o catálogo (espécies, pragas, canteiros, pastas e receitas); quem está logado lê e escreve em tudo; `pessoa`, `grupo` e `grupo_pessoa` não são públicas, porque têm e-mail e telefone.
 - **Login:** `pessoa.user_id` liga a pessoa ao usuário do Supabase Auth (1:1, opcional: nem toda pessoa precisa ter login). Ao se cadastrar pela tela, um gatilho em `auth.users` cria a pessoa com o nome e o telefone do formulário. Se já existir uma pessoa com o mesmo e-mail e sem login, ela é ligada ao novo usuário em vez de duplicada.
+- **Indicadores institucionais (Views e RPC):** os indicadores suportados pelo esquema V1 (sanidade vegetal, cultivo ativo por espécie em canteiro vs. entorno, manejo fitossanitário, eficácia de pastas e zeladoria por grupo) são consolidados no banco por views (`vw_relatorio_*`) e pela função `obter_indicadores_relatorio_v1`, executadas com `SECURITY INVOKER` para respeitar as políticas RLS do usuário autenticado.
+- **Privacidade na zeladoria:** as consultas de engajamento agregam apenas `COUNT(DISTINCT gp.pessoa_id)` a partir de `grupo_pessoa`, sem acessar a tabela `pessoa`, garantindo que nomes, e-mails e telefones individuais nunca sejam expostos nos relatórios.
 
 
 ### Diagrama (Mermaid)
@@ -176,9 +184,13 @@ erDiagram
     PLANTA_PRAGA |o--o{ APLICACAO_PLANTA : "tratamento de"
 ```
 
-### Criação das tabelas
+### Migrations, Views e RPCs
 
-Está em [`supabase/migrations/20261119120000_schema_inicial.sql`](supabase/migrations/20261119120000_schema_inicial.sql). Mudanças futuras no banco entram como **arquivos novos** nessa pasta (nunca editando um que já foi aplicado).
+- [`supabase/migrations/20261119120000_schema_inicial.sql`](supabase/migrations/20261119120000_schema_inicial.sql): criação das tabelas, chaves estrangeiras e políticas iniciais de RLS.
+- [`supabase/migrations/20261124120000_cadastro_cria_pessoa.sql`](supabase/migrations/20261124120000_cadastro_cria_pessoa.sql): gatilho de criação/vínculo automático de `pessoa` no cadastro via Supabase Auth.
+- [`supabase/migrations/20261203120000_relatorios_views_rpcs.sql`](supabase/migrations/20261203120000_relatorios_views_rpcs.sql): views analíticas (`vw_relatorio_sanidade_especie`, `vw_relatorio_cultivo_ativo`, `vw_relatorio_manejo_pragas`, `vw_relatorio_eficacia_pastas`, `vw_relatorio_zeladoria_grupos`, `vw_relatorio_canteiros_sem_grupo`) e a RPC `obter_indicadores_relatorio_v1(p_data_inicio, p_data_fim, p_canteiro_filtro, p_grupo_filtro)`.
+
+Mudanças futuras no banco entram como **arquivos novos** em `supabase/migrations/` (nunca editando um arquivo que já foi aplicado).
 
 ### Dados de exemplo
 
