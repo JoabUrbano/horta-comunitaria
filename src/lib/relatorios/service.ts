@@ -434,128 +434,68 @@ function obterRelatorioMock(filtros: FiltrosRelatorio): RelatorioInstitucionalDT
   };
 }
 
+interface RpcIndicadoresRelatorioV1 {
+  opcoesFiltro: {
+    canteiros: Array<{ valor: string; rotulo: string }>;
+    grupos: Array<{ valor: string; rotulo: string }>;
+  };
+  sanidade: {
+    totalPlantas: number;
+    plantasSaudaveis: number;
+    sanidadeGeral: number;
+    especiesPresentes: number;
+    totalEspeciesCatalogadas: number;
+    emCanteiros: number;
+    entorno: number;
+  };
+  distribuicaoEspecies: Array<{
+    especieId: number;
+    especie: string;
+    quantidade: number;
+    saudaveis: number;
+  }>;
+  manejoFitossanitario: RelatorioInstitucionalDTO["manejoFitossanitario"];
+  engajamentoZeladoria: RelatorioInstitucionalDTO["engajamentoZeladoria"];
+  consolidado: RelatorioInstitucionalDTO["consolidado"];
+}
+
 async function obterRelatorioSupabase(
   filtros: FiltrosRelatorio,
   incluirFallbackHistorico: boolean
 ): Promise<RelatorioInstitucionalDTO> {
   const baseMock = obterRelatorioMock(filtros);
   const supabase = await createClient();
-
-  const [
-    especiesRes,
-    canteirosRes,
-    gruposRes,
-    grupoPessoaRes,
-    plantasRes,
-    pragasRes,
-    plantaPragaRes,
-    pastasRes,
-    aplicacaoPlantaRes,
-  ] = await Promise.all([
-    supabase.from("especie").select("id, nome_popular"),
-    supabase.from("canteiro").select("id, nome, comprimento_m, largura_m"),
-    supabase.from("grupo").select("id, nome, canteiro_id"),
-    supabase.from("grupo_pessoa").select("grupo_id, pessoa_id"),
-    supabase.from("planta").select("id, especie_id, canteiro_id, status"),
-    supabase.from("praga").select("id, nome"),
-    supabase.from("planta_praga").select("id, planta_id, praga_id, data_observacao, data_resolucao"),
-    supabase.from("pasta").select("id, nome"),
-    supabase
-      .from("aplicacao_planta")
-      .select("aplicacao_id, planta_id, planta_praga_id, aplicacao_pasta(pasta_id, data_aplicacao)"),
-  ]);
-
-  const especies = especiesRes.data ?? [];
-  const todosCanteiros = canteirosRes.data ?? [];
-  const todosGrupos = gruposRes.data ?? [];
-  const grupoPessoas = grupoPessoaRes.data ?? [];
-  const todasPlantasAtivas = (plantasRes.data ?? []).filter((p) => p.status === "ativa");
-  const pragas = pragasRes.data ?? [];
-  const todosPlantaPragas = plantaPragaRes.data ?? [];
-  const pastas = pastasRes.data ?? [];
-  const todasAplicacoesPlanta = aplicacaoPlantaRes.data ?? [];
-
-  const grupoPorCanteiro = new Map<number, { id: number; nome: string }>();
-  for (const grupo of todosGrupos) {
-    if (grupo.canteiro_id !== null) {
-      grupoPorCanteiro.set(grupo.canteiro_id, { id: grupo.id, nome: grupo.nome });
-    }
-  }
-
-  const canteirosFiltrados = todosCanteiros.filter((c) => {
-    if (filtros.canteiroId === "entorno") return false;
-    if (filtros.canteiroId !== "todos" && String(c.id) !== filtros.canteiroId) return false;
-
-    const grupo = grupoPorCanteiro.get(c.id);
-    if (filtros.grupoId === "sem-grupo") return !grupo;
-    if (filtros.grupoId !== "todos") return String(grupo?.id ?? "") === filtros.grupoId;
-    return true;
-  });
-
-  const idsCanteirosPermitidos = new Set(canteirosFiltrados.map((c) => c.id));
-  const incluirEntorno =
-    (filtros.canteiroId === "todos" || filtros.canteiroId === "entorno") &&
-    filtros.grupoId === "todos";
-
-  const plantasFiltradas = todasPlantasAtivas.filter((p) => {
-    if (p.canteiro_id === null) {
-      return incluirEntorno;
-    }
-    return idsCanteirosPermitidos.has(p.canteiro_id);
-  });
-
-  const idsPlantasPermitidas = new Set(plantasFiltradas.map((p) => p.id));
   const intervalo = intervaloDoPeriodo(filtros.periodo);
 
-  const plantaPragas = todosPlantaPragas.filter((pp) => {
-    if (!idsPlantasPermitidas.has(pp.planta_id)) return false;
-    if (!intervalo) return true;
-    return pp.data_observacao >= intervalo.inicio && pp.data_observacao <= intervalo.fim;
+  const { data, error } = await supabase.rpc("obter_indicadores_relatorio_v1", {
+    p_data_inicio: intervalo?.inicio ?? null,
+    p_data_fim: intervalo?.fim ?? null,
+    p_canteiro_filtro: filtros.canteiroId,
+    p_grupo_filtro: filtros.grupoId,
   });
 
-  const aplicacoesPlanta = todasAplicacoesPlanta.filter((reg) => {
-    if (!idsPlantasPermitidas.has(reg.planta_id)) return false;
-    if (!intervalo) return true;
-    const pastaObj = Array.isArray(reg.aplicacao_pasta)
-      ? reg.aplicacao_pasta[0]
-      : reg.aplicacao_pasta;
-    const dataAp = pastaObj?.data_aplicacao;
-    return Boolean(dataAp && dataAp >= intervalo.inicio && dataAp <= intervalo.fim);
-  });
-
-  const plantasComPragaAtiva = new Set(
-    plantaPragas.filter((pp) => pp.data_resolucao === null).map((pp) => pp.planta_id)
-  );
-
-  const totalPlantas = plantasFiltradas.length;
-  const plantasSaudaveis = plantasFiltradas.filter((p) => !plantasComPragaAtiva.has(p.id)).length;
-  const sanidadeGeral =
-    totalPlantas > 0 ? Number(((plantasSaudaveis / totalPlantas) * 100).toFixed(1)) : 0;
-
-  const especiesPresentes = new Set(plantasFiltradas.map((p) => p.especie_id)).size;
-  const emCanteiros = plantasFiltradas.filter((p) => p.canteiro_id !== null).length;
-  const entorno = plantasFiltradas.filter((p) => p.canteiro_id === null).length;
-
-  const contagemPorEspecie = new Map<number, number>();
-  for (const planta of plantasFiltradas) {
-    contagemPorEspecie.set(planta.especie_id, (contagemPorEspecie.get(planta.especie_id) ?? 0) + 1);
+  if (error || !data) {
+    throw new Error(
+      `Falha ao executar obter_indicadores_relatorio_v1: ${error?.message ?? "retorno vazio"}`
+    );
   }
 
-  const distribuicaoOrdenada = especies
-    .map((e) => {
-      const qtd = contagemPorEspecie.get(e.id) ?? 0;
-      return {
-        especie: e.nome_popular,
-        quantidade: qtd,
-        percentual: totalPlantas > 0 ? Math.round((qtd / totalPlantas) * 100) : 0,
-      };
-    })
-    .filter((item) => item.quantidade > 0)
-    .sort((a, b) => b.quantidade - a.quantidade);
+  const rpc = data as RpcIndicadoresRelatorioV1;
+  const { sanidade, distribuicaoEspecies } = rpc;
+
+  const distribuicaoOrdenada = distribuicaoEspecies.map((item) => ({
+    especie: item.especie,
+    quantidade: item.quantidade,
+    percentual:
+      sanidade.totalPlantas > 0
+        ? Math.round((item.quantidade / sanidade.totalPlantas) * 100)
+        : 0,
+  }));
 
   const top3Especies = distribuicaoOrdenada.slice(0, 3);
   const qtdTop3 = top3Especies.reduce((acc, item) => acc + item.quantidade, 0);
-  const qtdOutras = totalPlantas - qtdTop3;
+  const qtdOutras = sanidade.totalPlantas - qtdTop3;
+
   const distribuicaoCultivo =
     qtdOutras > 0
       ? [
@@ -563,158 +503,13 @@ async function obterRelatorioSupabase(
           {
             especie: "Outras",
             quantidade: qtdOutras,
-            percentual: totalPlantas > 0 ? Math.round((qtdOutras / totalPlantas) * 100) : 0,
+            percentual:
+              sanidade.totalPlantas > 0
+                ? Math.round((qtdOutras / sanidade.totalPlantas) * 100)
+                : 0,
           },
         ]
       : top3Especies;
-
-  const porCanteiro: ConsolidadoCanteiroLinha[] = canteirosFiltrados.map((c) => {
-    const plantasCanteiro = plantasFiltradas.filter((p) => p.canteiro_id === c.id);
-    const saudaveis = plantasCanteiro.filter((p) => !plantasComPragaAtiva.has(p.id)).length;
-    const grupo = grupoPorCanteiro.get(c.id);
-    const areaM2 =
-      c.comprimento_m !== null && c.largura_m !== null
-        ? Number((Number(c.comprimento_m) * Number(c.largura_m)).toFixed(2))
-        : null;
-
-    return {
-      canteiroId: c.id,
-      canteiro: c.nome,
-      grupoResponsavel: grupo ? grupo.nome : "Sem grupo",
-      areaM2,
-      plantas: plantasCanteiro.length,
-      colheitaKg: null,
-      sanidadePercentual:
-        plantasCanteiro.length > 0
-          ? Number(((saudaveis / plantasCanteiro.length) * 100).toFixed(1))
-          : 0,
-    };
-  });
-
-  if (incluirEntorno) {
-    const plantasEntorno = plantasFiltradas.filter((p) => p.canteiro_id === null);
-    const saudaveisEntorno = plantasEntorno.filter((p) => !plantasComPragaAtiva.has(p.id)).length;
-    porCanteiro.push({
-      canteiroId: null,
-      canteiro: "Sem canteiro / Entorno",
-      grupoResponsavel: "—",
-      areaM2: null,
-      plantas: plantasEntorno.length,
-      colheitaKg: null,
-      sanidadePercentual:
-        plantasEntorno.length > 0
-          ? Number(((saudaveisEntorno / plantasEntorno.length) * 100).toFixed(1))
-          : 0,
-    });
-  }
-
-  const porEspecie: ConsolidadoEspecieLinha[] = especies
-    .map((e) => {
-      const plantasEspecie = plantasFiltradas.filter((p) => p.especie_id === e.id);
-      const saudaveis = plantasEspecie.filter((p) => !plantasComPragaAtiva.has(p.id)).length;
-      return {
-        especieId: e.id,
-        especie: e.nome_popular,
-        tipo: "—",
-        origem: "—",
-        quantidadePlantas: plantasEspecie.length,
-        sanidadePercentual:
-          plantasEspecie.length > 0
-            ? Number(((saudaveis / plantasEspecie.length) * 100).toFixed(1))
-            : 0,
-        mudasDistribuidas: null,
-      };
-    })
-    .filter((item) => item.quantidadePlantas > 0);
-
-  const gruposFiltrados = todosGrupos.filter((g) => {
-    if (filtros.grupoId === "sem-grupo") return false;
-    if (filtros.grupoId !== "todos" && String(g.id) !== filtros.grupoId) return false;
-    if (filtros.canteiroId === "entorno") return false;
-    if (filtros.canteiroId !== "todos" && String(g.canteiro_id ?? "") !== filtros.canteiroId) {
-      return false;
-    }
-    return true;
-  });
-
-  const idsGruposPermitidos = new Set(gruposFiltrados.map((g) => g.id));
-  const integrantesPorGrupo = new Map<number, number>();
-  const pessoasUnicas = new Set<number>();
-
-  for (const gp of grupoPessoas) {
-    if (!idsGruposPermitidos.has(gp.grupo_id)) continue;
-    integrantesPorGrupo.set(gp.grupo_id, (integrantesPorGrupo.get(gp.grupo_id) ?? 0) + 1);
-    pessoasUnicas.add(gp.pessoa_id);
-  }
-
-  const porGrupo: ConsolidadoGrupoLinha[] = gruposFiltrados.map((g) => {
-    const canteiro = todosCanteiros.find((c) => c.id === g.canteiro_id);
-    const plantasGrupo = g.canteiro_id
-      ? plantasFiltradas.filter((p) => p.canteiro_id === g.canteiro_id)
-      : [];
-    const saudaveis = plantasGrupo.filter((p) => !plantasComPragaAtiva.has(p.id)).length;
-
-    return {
-      grupoId: g.id,
-      grupo: g.nome,
-      canteiro: canteiro ? canteiro.nome : "(sem canteiro)",
-      integrantes: integrantesPorGrupo.get(g.id) ?? 0,
-      plantasSobCuidado: plantasGrupo.length,
-      sanidadePercentual:
-        plantasGrupo.length > 0 ? Number(((saudaveis / plantasGrupo.length) * 100).toFixed(1)) : 0,
-    };
-  });
-
-  const pragasResumo = pragas.map((pr) => {
-    const ocorrencias = plantaPragas.filter((pp) => pp.praga_id === pr.id);
-    return {
-      praga: pr.nome,
-      ativas: ocorrencias.filter((o) => o.data_resolucao === null).length,
-      resolvidas: ocorrencias.filter((o) => o.data_resolucao !== null).length,
-    };
-  });
-
-  const infestacaoPorId = new Map(plantaPragas.map((pp) => [pp.id, pp]));
-  const statsPasta = new Map<number, { tratadas: number; resolvidas: number }>();
-
-  for (const reg of aplicacoesPlanta) {
-    if (!reg.planta_praga_id) continue;
-    const pastaObj = Array.isArray(reg.aplicacao_pasta)
-      ? reg.aplicacao_pasta[0]
-      : reg.aplicacao_pasta;
-    const pastaId = pastaObj?.pasta_id;
-    if (!pastaId) continue;
-
-    const atual = statsPasta.get(pastaId) ?? { tratadas: 0, resolvidas: 0 };
-    atual.tratadas += 1;
-    const infestacao = infestacaoPorId.get(reg.planta_praga_id);
-    if (infestacao && infestacao.data_resolucao !== null) {
-      atual.resolvidas += 1;
-    }
-    statsPasta.set(pastaId, atual);
-  }
-
-  const eficaciaPastas = pastas
-    .map((pa) => {
-      const st = statsPasta.get(pa.id) ?? { tratadas: 0, resolvidas: 0 };
-      return {
-        pasta: pa.nome,
-        resolvidas: st.resolvidas,
-        tratadas: st.tratadas,
-        percentualEficacia:
-          st.tratadas > 0 ? Number(((st.resolvidas / st.tratadas) * 100).toFixed(1)) : 0,
-      };
-    })
-    .filter((item) => item.tratadas > 0)
-    .sort((a, b) => b.percentualEficacia - a.percentualEficacia);
-
-  const canteirosSemResponsavel = canteirosFiltrados
-    .filter((c) => !grupoPorCanteiro.has(c.id))
-    .map((c) => c.nome);
-
-  const totalAtivas = pragasResumo.reduce((acc, p) => acc + p.ativas, 0);
-  const totalResolvidas = pragasResumo.reduce((acc, p) => acc + p.resolvidas, 0);
-  const totalTratadas = eficaciaPastas.reduce((acc, p) => acc + p.tratadas, 0);
 
   return {
     ...baseMock,
@@ -730,12 +525,12 @@ async function obterRelatorioSupabase(
       periodos: baseMock.opcoesFiltro.periodos,
       canteiros: [
         { valor: "todos", rotulo: "Todos + entorno" },
-        ...todosCanteiros.map((c) => ({ valor: String(c.id), rotulo: c.nome })),
+        ...rpc.opcoesFiltro.canteiros,
         { valor: "entorno", rotulo: "Fora de canteiros (entorno)" },
       ],
       grupos: [
         { valor: "todos", rotulo: "Todos" },
-        ...todosGrupos.map((g) => ({ valor: String(g.id), rotulo: g.nome })),
+        ...rpc.opcoesFiltro.grupos,
         { valor: "sem-grupo", rotulo: "Sem grupo" },
       ],
     },
@@ -751,10 +546,10 @@ async function obterRelatorioSupabase(
             rodapeFonte: "Schema V1",
           },
       biodiversidadeAtiva: {
-        valorPrincipal: `${especiesPresentes}/${especies.length}`,
+        valorPrincipal: `${sanidade.especiesPresentes}/${sanidade.totalEspeciesCatalogadas}`,
         subtitulo: "espécies presentes / catalogadas",
         tomDestaque: "positivo",
-        detalheDestaque: `${emCanteiros} em canteiros • ${entorno} no entorno`,
+        detalheDestaque: `${sanidade.emCanteiros} em canteiros • ${sanidade.entorno} no entorno`,
         rodapeFonte: "ESPECIE + PLANTA",
       },
       mudasDistribuidas: incluirFallbackHistorico
@@ -768,42 +563,22 @@ async function obterRelatorioSupabase(
             rodapeFonte: "Schema V1",
           },
       sanidadeVegetal: {
-        valorPrincipal: `${String(sanidadeGeral).replace(".", ",")}%`,
-        subtitulo: `${plantasSaudaveis}/${totalPlantas} plantas sem praga ativa`,
+        valorPrincipal: `${String(sanidade.sanidadeGeral).replace(".", ",")}%`,
+        subtitulo: `${sanidade.plantasSaudaveis}/${sanidade.totalPlantas} plantas sem praga ativa`,
         tomDestaque: "positivo",
         detalheDestaque: "Cálculo em tempo real",
         rodapeFonte: "PLANTA + PLANTA_PRAGA",
       },
     },
     cultivoAtivo: {
-      totalPlantas,
-      emCanteiros,
-      entorno,
+      totalPlantas: sanidade.totalPlantas,
+      emCanteiros: sanidade.emCanteiros,
+      entorno: sanidade.entorno,
       distribuicao: distribuicaoCultivo,
     },
-    manejoFitossanitario: {
-      pragas: pragasResumo,
-      totalAtivas,
-      totalResolvidas,
-      totalTratadas,
-      totalMonitoradas: Math.max(0, totalAtivas + totalResolvidas - totalTratadas),
-      eficaciaPastas,
-    },
-    engajamentoZeladoria: {
-      grupos: gruposFiltrados.map((g) => ({
-        grupoId: g.id,
-        grupo: g.nome,
-        integrantes: integrantesPorGrupo.get(g.id) ?? 0,
-        canteiros: g.canteiro_id ? 1 : 0,
-      })),
-      canteirosSemResponsavel,
-      totalIntegrantes: pessoasUnicas.size,
-    },
-    consolidado: {
-      porCanteiro,
-      porEspecie,
-      porGrupo,
-    },
+    manejoFitossanitario: rpc.manejoFitossanitario,
+    engajamentoZeladoria: rpc.engajamentoZeladoria,
+    consolidado: rpc.consolidado,
   };
 }
 

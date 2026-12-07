@@ -31,7 +31,7 @@ export default async function PaginaRelatorios({ searchParams }: PageProps<"/rel
       canteiroId: extrairParametro(params.canteiro, "todos"),
       grupoId: extrairParametro(params.grupo, "todos"),
     },
-    "mock"
+    "hibrido"
   );
 
   return (
