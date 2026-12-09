@@ -71,7 +71,11 @@ export default async function PaginaRelatorios({ searchParams }: PageProps<"/rel
           <div className="flex items-start gap-2">
             <MenuExportacaoCSV
               kpis={relatorio.kpis}
-              consolidado={relatorio.consolidado}
+              contextoRelatorio={{
+                metadados: relatorio.metadados,
+                filtrosAtivos: relatorio.filtrosAtivos,
+                opcoesFiltro: relatorio.opcoesFiltro,
+              }}
             />
             <Button variant="default" size="sm" type="button">
               <FileText />

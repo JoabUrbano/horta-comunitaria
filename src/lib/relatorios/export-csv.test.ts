@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
+  adicionarMetadadosRelatorioCSV,
+  formatarDataArquivoCSV,
+  formatarDataHoraEmissaoCSV,
+  nomearArquivoRelatorioCSV,
   serializarConsolidadoCompletoCSV,
   serializarRelatorioCompletoCSV,
+  serializarMetadadosRelatorioCSV,
   serializarResumoKpisCSV,
   serializarTabelaAtivaConsolidadoCSV,
   kpisCSVTemRegistros,
   relatorioCompletoCSVTemRegistros,
+  type ContextoMetadadosRelatorioCSV,
 } from "./export-csv";
 import type { KpisRelatorio } from "@/types/relatorios";
 
@@ -252,5 +258,94 @@ describe("serializarConsolidadoCompletoCSV", () => {
         }
       )
     ).toBe(true);
+  });
+});
+
+describe("metadados da exportação CSV", () => {
+  const contextoRelatorio: ContextoMetadadosRelatorioCSV = {
+    metadados: {
+      titulo: "Prestação de Contas e Relatórios",
+      subtitulo: "Consolidação institucional.",
+      selo: "Selo: PLS/UFRN",
+      avisoDemonstrativo: "Dados reais; histórico demonstrativo.",
+      fonteAtual: "hibrido",
+      geradoEm: "2026-12-09T15:05:06.000Z",
+    },
+    filtrosAtivos: {
+      periodo: "2025.1",
+      canteiroId: "entorno",
+      grupoId: "1",
+    },
+    opcoesFiltro: {
+      periodos: [{ valor: "2025.1", rotulo: "Semestre 2025.1" }],
+      canteiros: [
+        { valor: "entorno", rotulo: "Fora de canteiros (entorno)" },
+      ],
+      grupos: [{ valor: "1", rotulo: "Folhosas" }],
+    },
+  };
+
+  it("inclui título institucional, emissão, rótulos de filtros e natureza da fonte", () => {
+    const csv = serializarMetadadosRelatorioCSV(contextoRelatorio, {
+      recorte: "Indicadores resumidos (KPIs)",
+      busca: "Tomate",
+      escopoBusca: "nenhuma",
+    });
+
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    expect(csv).toContain("Instituição / Programa;PLS/UFRN");
+    expect(csv).toContain(
+      "Relatório;Prestação de Contas e Relatórios"
+    );
+    expect(csv).toContain("Selo;Selo: PLS/UFRN");
+    expect(csv).toContain("Recorte;Indicadores resumidos (KPIs)");
+    expect(csv).toContain(
+      "Data/hora de emissão (Brasília);09/12/2026, 12:05:06"
+    );
+    expect(csv).toContain("Período aplicado;Semestre 2025.1");
+    expect(csv).toContain(
+      "Canteiro / Entorno aplicado;Fora de canteiros (entorno)"
+    );
+    expect(csv).toContain("Grupo aplicado;Folhosas");
+    expect(csv).toContain(
+      "Busca textual;Não aplicada aos KPIs (termo informado: Tomate)"
+    );
+    expect(csv).toContain(
+      "Natureza dos dados;Híbrido (Supabase e séries demonstrativas)"
+    );
+    expect(csv).toContain("Dados reais; histórico demonstrativo.");
+  });
+
+  it("aplica a busca às tabelas e prefixa os dados sem duplicar o BOM", () => {
+    const csv = adicionarMetadadosRelatorioCSV(
+      "\uFEFFCanteiro;Plantas\r\nCanteiro A;10",
+      contextoRelatorio,
+      {
+        recorte: "Consolidado geral",
+        busca: "Canteiro A",
+        escopoBusca: "tabelas",
+      }
+    );
+
+    expect(csv.match(/\uFEFF/g)).toHaveLength(1);
+    expect(csv).toContain(
+      'Busca textual;"Aplicada às tabelas; não aplicada aos KPIs: Canteiro A"'
+    );
+    expect(csv).toContain("\r\n\r\nCanteiro;Plantas\r\nCanteiro A;10");
+  });
+
+  it("usa a data local de emissão no nome semântico do arquivo", () => {
+    expect(formatarDataHoraEmissaoCSV("2026-12-09T15:05:06.000Z")).toBe(
+      "09/12/2026, 12:05:06"
+    );
+    expect(formatarDataArquivoCSV("2026-12-09T15:05:06.000Z")).toBe(
+      "2026-12-09"
+    );
+    expect(
+      nomearArquivoRelatorioCSV(
+        "aba-por-canteiro",
+        "2026-12-09T15:05:06.000Z"
+      )
+    ).toBe("relatorio-pls-ufrn_aba-por-canteiro_2026-12-09.csv");
   });
 });
