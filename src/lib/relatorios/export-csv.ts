@@ -142,6 +142,13 @@ export function serializarResumoKpisCSV(kpis: KpisRelatorio): string {
   ]);
 }
 
+export function kpisCSVTemRegistros(kpis: KpisRelatorio): boolean {
+  return Object.values(kpis).some(({ valorPrincipal }) => {
+    const valor = valorPrincipal.trim();
+    return valor !== "" && valor !== "—";
+  });
+}
+
 export function serializarConsolidadoCompletoCSV(
   consolidado: RelatorioInstitucionalDTO["consolidado"]
 ): string {
@@ -198,4 +205,25 @@ export function serializarConsolidadoCompletoCSV(
       linha.sanidadePercentual,
     ]),
   ]);
+}
+
+export function relatorioCompletoCSVTemRegistros(
+  kpis: KpisRelatorio,
+  consolidado: RelatorioInstitucionalDTO["consolidado"]
+): boolean {
+  return (
+    kpisCSVTemRegistros(kpis) ||
+    consolidado.porCanteiro.length > 0 ||
+    consolidado.porEspecie.length > 0 ||
+    consolidado.porGrupo.length > 0
+  );
+}
+
+export function serializarRelatorioCompletoCSV(
+  kpis: KpisRelatorio,
+  consolidado: RelatorioInstitucionalDTO["consolidado"]
+): string {
+  const csvKpis = serializarResumoKpisCSV(kpis);
+  const csvConsolidado = serializarConsolidadoCompletoCSV(consolidado);
+  return `${csvKpis}\r\n\r\n${csvConsolidado.slice(1)}`;
 }

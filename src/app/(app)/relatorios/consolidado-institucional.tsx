@@ -1,7 +1,7 @@
 "use client";
 
 import { Search, X } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useId } from "react";
 import {
   Card,
   CardContent,
@@ -15,29 +15,12 @@ import { cn } from "@/lib/utils";
 import type {
   ConsolidadoCanteiroLinha,
   ConsolidadoEspecieLinha,
-  ConsolidadoGrupoLinha,
   RelatorioInstitucionalDTO,
 } from "@/types/relatorios";
-
-type AbaConsolidado = "canteiro" | "especie" | "grupo";
-
-interface ConsolidadoInstitucionalProps {
-  consolidado: RelatorioInstitucionalDTO["consolidado"];
-}
-
-const ABAS: Array<{ id: AbaConsolidado; rotulo: string }> = [
-  { id: "canteiro", rotulo: "Por Canteiro" },
-  { id: "especie", rotulo: "Por Espécie" },
-  { id: "grupo", rotulo: "Por Grupo" },
-];
-
-function normalizarTexto(texto: string): string {
-  return texto
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-}
+import {
+  ABAS_CONSOLIDADO,
+  useEstadoConsolidadoInstitucional,
+} from "./estado-consolidado-institucional";
 
 function formatarDecimal(valor: number | null, casas: number): string {
   if (valor === null) return "—";
@@ -166,7 +149,11 @@ function TabelaPorEspecie({
   );
 }
 
-function TabelaPorGrupo({ linhas }: { linhas: ConsolidadoGrupoLinha[] }) {
+function TabelaPorGrupo({
+  linhas,
+}: {
+  linhas: RelatorioInstitucionalDTO["consolidado"]["porGrupo"];
+}) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
@@ -218,42 +205,15 @@ function TabelaPorGrupo({ linhas }: { linhas: ConsolidadoGrupoLinha[] }) {
   );
 }
 
-export function ConsolidadoInstitucional({
-  consolidado,
-}: ConsolidadoInstitucionalProps) {
-  const [abaAtiva, setAbaAtiva] = useState<AbaConsolidado>("canteiro");
-  const [busca, setBusca] = useState("");
+export function ConsolidadoInstitucional() {
+  const {
+    abaAtiva,
+    definirAbaAtiva,
+    busca,
+    definirBusca,
+    tabelasFiltradas,
+  } = useEstadoConsolidadoInstitucional();
   const baseId = useId();
-
-  const termoNormalizado = normalizarTexto(busca);
-
-  const canteirosFiltrados = useMemo(() => {
-    if (!termoNormalizado) return consolidado.porCanteiro;
-    return consolidado.porCanteiro.filter(
-      (linha) =>
-        normalizarTexto(linha.canteiro).includes(termoNormalizado) ||
-        normalizarTexto(linha.grupoResponsavel).includes(termoNormalizado)
-    );
-  }, [consolidado.porCanteiro, termoNormalizado]);
-
-  const especiesFiltradas = useMemo(() => {
-    if (!termoNormalizado) return consolidado.porEspecie;
-    return consolidado.porEspecie.filter(
-      (linha) =>
-        normalizarTexto(linha.especie).includes(termoNormalizado) ||
-        normalizarTexto(linha.tipo).includes(termoNormalizado) ||
-        normalizarTexto(linha.origem).includes(termoNormalizado)
-    );
-  }, [consolidado.porEspecie, termoNormalizado]);
-
-  const gruposFiltrados = useMemo(() => {
-    if (!termoNormalizado) return consolidado.porGrupo;
-    return consolidado.porGrupo.filter(
-      (linha) =>
-        normalizarTexto(linha.grupo).includes(termoNormalizado) ||
-        normalizarTexto(linha.canteiro).includes(termoNormalizado)
-    );
-  }, [consolidado.porGrupo, termoNormalizado]);
 
   return (
     <Card className="gap-4 py-5 shadow-xs">
@@ -271,7 +231,7 @@ export function ConsolidadoInstitucional({
             aria-label="Agrupamento do consolidado institucional"
             className="inline-flex w-fit flex-wrap items-center gap-1 rounded-lg bg-muted p-1"
           >
-            {ABAS.map((aba) => {
+            {ABAS_CONSOLIDADO.map((aba) => {
               const selecionada = abaAtiva === aba.id;
               return (
                 <button
@@ -281,7 +241,7 @@ export function ConsolidadoInstitucional({
                   role="tab"
                   aria-selected={selecionada}
                   aria-controls={`${baseId}-panel`}
-                  onClick={() => setAbaAtiva(aba.id)}
+                  onClick={() => definirAbaAtiva(aba.id)}
                   className={cn(
                     "rounded-md px-2.5 py-1 text-xs font-medium transition-all outline-none",
                     "focus-visible:ring-2 focus-visible:ring-ring",
@@ -304,7 +264,7 @@ export function ConsolidadoInstitucional({
             <Input
               type="search"
               value={busca}
-              onChange={(e) => setBusca(e.target.value)}
+              onChange={(e) => definirBusca(e.target.value)}
               placeholder="Buscar na tabela..."
               aria-label="Buscar na tabela do consolidado institucional"
               className="h-8 pr-7 pl-8 text-xs"
@@ -312,7 +272,7 @@ export function ConsolidadoInstitucional({
             {busca.length > 0 && (
               <button
                 type="button"
-                onClick={() => setBusca("")}
+                onClick={() => definirBusca("")}
                 aria-label="Limpar busca na tabela"
                 className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
@@ -331,7 +291,7 @@ export function ConsolidadoInstitucional({
       >
         {abaAtiva === "canteiro" && (
           <>
-            <TabelaPorCanteiro linhas={canteirosFiltrados} />
+            <TabelaPorCanteiro linhas={tabelasFiltradas.porCanteiro} />
 
             <div className="space-y-0.5 text-xs text-muted-foreground">
               <p>
@@ -354,7 +314,7 @@ export function ConsolidadoInstitucional({
                 Por Espécie · visão complementar
               </h3>
 
-              <TabelaPorEspecie linhas={especiesFiltradas} />
+              <TabelaPorEspecie linhas={tabelasFiltradas.porEspecie} />
 
               <div className="space-y-0.5 text-xs text-muted-foreground">
                 <p>
@@ -372,7 +332,7 @@ export function ConsolidadoInstitucional({
 
         {abaAtiva === "especie" && (
           <>
-            <TabelaPorEspecie linhas={especiesFiltradas} />
+            <TabelaPorEspecie linhas={tabelasFiltradas.porEspecie} />
 
             <div className="space-y-0.5 text-xs text-muted-foreground">
               <p>
@@ -389,7 +349,7 @@ export function ConsolidadoInstitucional({
 
         {abaAtiva === "grupo" && (
           <>
-            <TabelaPorGrupo linhas={gruposFiltrados} />
+            <TabelaPorGrupo linhas={tabelasFiltradas.porGrupo} />
 
             <p className="text-xs text-muted-foreground">
               Contagens agregadas por grupo • dados individuais de integrantes

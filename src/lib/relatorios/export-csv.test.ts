@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   serializarConsolidadoCompletoCSV,
+  serializarRelatorioCompletoCSV,
   serializarResumoKpisCSV,
   serializarTabelaAtivaConsolidadoCSV,
+  kpisCSVTemRegistros,
+  relatorioCompletoCSVTemRegistros,
 } from "./export-csv";
 import type { KpisRelatorio } from "@/types/relatorios";
 
@@ -97,6 +100,36 @@ describe("serializarResumoKpisCSV", () => {
     expect(csv).toContain("Mudas Distribuídas;10;unidades;Estável;-;-;Registros");
     expect(csv).toContain("Sanidade Vegetal;10;unidades;Estável;-;-;Registros");
   });
+
+  it("considera indisponíveis os KPIs sem valor, mas trata zero como dado válido", () => {
+    const semDados = {
+      valorPrincipal: "—",
+      subtitulo: "Sem registros",
+      detalheDestaque: "—",
+      rodapeFonte: "—",
+    };
+    const kpis: KpisRelatorio = {
+      colheitaTotal: semDados,
+      biodiversidadeAtiva: semDados,
+      mudasDistribuidas: semDados,
+      sanidadeVegetal: semDados,
+    };
+
+    expect(kpisCSVTemRegistros(kpis)).toBe(false);
+    expect(
+      relatorioCompletoCSVTemRegistros(kpis, {
+        porCanteiro: [],
+        porEspecie: [],
+        porGrupo: [],
+      })
+    ).toBe(false);
+    expect(
+      kpisCSVTemRegistros({
+        ...kpis,
+        mudasDistribuidas: { ...semDados, valorPrincipal: "0" },
+      })
+    ).toBe(true);
+  });
 });
 
 describe("serializarConsolidadoCompletoCSV", () => {
@@ -154,5 +187,70 @@ describe("serializarConsolidadoCompletoCSV", () => {
     expect(csv).not.toContain("pessoa");
     expect(csv).not.toContain("Nome Pessoal");
     expect(csv).not.toContain("Outra Pessoa");
+  });
+
+  it("combina KPIs e tabelas em um arquivo completo com apenas um BOM", () => {
+    const kpi = {
+      valorPrincipal: "12",
+      subtitulo: "unidades",
+      detalheDestaque: "Estável",
+      rodapeFonte: "Registros",
+    };
+    const kpis: KpisRelatorio = {
+      colheitaTotal: kpi,
+      biodiversidadeAtiva: kpi,
+      mudasDistribuidas: kpi,
+      sanidadeVegetal: kpi,
+    };
+    const consolidado = {
+      porCanteiro: [],
+      porEspecie: [],
+      porGrupo: [],
+    };
+
+    const csv = serializarRelatorioCompletoCSV(kpis, consolidado);
+
+    expect(csv.match(/\uFEFF/g)).toHaveLength(1);
+    expect(csv).toContain("Colheita Total;12;unidades;Estável;-;-;Registros");
+    expect(csv).toContain("Consolidado por Canteiro");
+    expect(csv).toContain("Consolidado por Espécie");
+    expect(csv).toContain("Consolidado por Grupo");
+    expect(relatorioCompletoCSVTemRegistros(kpis, consolidado)).toBe(true);
+
+    expect(
+      relatorioCompletoCSVTemRegistros(
+        {
+          colheitaTotal: {
+            ...kpi,
+            valorPrincipal: "—",
+          },
+          biodiversidadeAtiva: {
+            ...kpi,
+            valorPrincipal: "—",
+          },
+          mudasDistribuidas: {
+            ...kpi,
+            valorPrincipal: "—",
+          },
+          sanidadeVegetal: {
+            ...kpi,
+            valorPrincipal: "—",
+          },
+        },
+        {
+          ...consolidado,
+          porGrupo: [
+            {
+              grupoId: 4,
+              grupo: "Grupo Flores",
+              canteiro: "Canteiro B",
+              integrantes: 2,
+              plantasSobCuidado: 10,
+              sanidadePercentual: 100,
+            },
+          ],
+        }
+      )
+    ).toBe(true);
   });
 });
