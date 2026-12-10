@@ -225,7 +225,7 @@ export function ConsolidadoInstitucional() {
           </CardDescription>
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
           <div
             role="tablist"
             aria-label="Agrupamento do consolidado institucional"

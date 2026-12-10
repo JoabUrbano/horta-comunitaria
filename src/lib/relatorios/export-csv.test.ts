@@ -12,6 +12,7 @@ import {
   kpisCSVTemRegistros,
   relatorioCompletoCSVTemRegistros,
   type ContextoMetadadosRelatorioCSV,
+  type RecorteExportacaoCSV,
 } from "./export-csv";
 import type { KpisRelatorio } from "@/types/relatorios";
 
@@ -105,6 +106,27 @@ describe("serializarResumoKpisCSV", () => {
     expect(csv).toContain("Biodiversidade Ativa;10;unidades;Estável;-;-;Registros");
     expect(csv).toContain("Mudas Distribuídas;10;unidades;Estável;-;-;Registros");
     expect(csv).toContain("Sanidade Vegetal;10;unidades;Estável;-;-;Registros");
+  });
+
+  it("não serializa propriedades pessoais extras dos KPIs", () => {
+    const kpi = Object.assign(
+      {
+        valorPrincipal: "10",
+        subtitulo: "unidades",
+        detalheDestaque: "Estável",
+        rodapeFonte: "Registros",
+      },
+      { pessoa: "Nome que não deve ser exportado" }
+    );
+    const csv = serializarResumoKpisCSV({
+      colheitaTotal: kpi,
+      biodiversidadeAtiva: kpi,
+      mudasDistribuidas: kpi,
+      sanidadeVegetal: kpi,
+    });
+
+    expect(csv).not.toContain("pessoa");
+    expect(csv).not.toContain("Nome que não deve ser exportado");
   });
 
   it("considera indisponíveis os KPIs sem valor, mas trata zero como dado válido", () => {
@@ -347,5 +369,24 @@ describe("metadados da exportação CSV", () => {
         "2026-12-09T15:05:06.000Z"
       )
     ).toBe("relatorio-pls-ufrn_aba-por-canteiro_2026-12-09.csv");
+  });
+
+  it("nomeia os recortes das três abas, dos KPIs e do consolidado geral", () => {
+    const recortes: Array<[RecorteExportacaoCSV, string]> = [
+      ["aba-por-canteiro", "aba-por-canteiro"],
+      ["aba-por-especie", "aba-por-especie"],
+      ["aba-por-grupo", "aba-por-grupo"],
+      ["indicadores-resumidos", "indicadores-resumidos"],
+      ["consolidado-geral", "consolidado-geral"],
+    ];
+
+    for (const [recorte, trechoEsperado] of recortes) {
+      expect(
+        nomearArquivoRelatorioCSV(
+          recorte,
+          "2026-12-09T15:05:06.000Z"
+        )
+      ).toContain(`_${trechoEsperado}_2026-12-09.csv`);
+    }
   });
 });

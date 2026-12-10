@@ -104,7 +104,7 @@ export function GraficoProducaoRelatorio({
           <div
             role="tablist"
             aria-label="Dimensão da produção"
-            className="inline-flex w-fit flex-wrap items-center gap-1 rounded-lg bg-muted p-1"
+            className="inline-flex w-fit flex-wrap items-center gap-1 rounded-lg bg-muted p-1 print:hidden"
           >
             {ABAS.map((aba) => {
               const selecionada = abaAtiva === aba.id;
@@ -135,7 +135,7 @@ export function GraficoProducaoRelatorio({
           </div>
         </div>
 
-        <div className="flex min-h-5 items-center justify-between rounded-md bg-muted/50 px-3 py-1 text-xs">
+        <div className="flex min-h-5 items-center justify-between rounded-md bg-muted/50 px-3 py-1 text-xs print:hidden">
           {pontoDestacado ? (
             <>
               <span className="font-medium text-foreground">

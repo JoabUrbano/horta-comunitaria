@@ -1,7 +1,8 @@
-import { BarChart3, FileText } from "lucide-react";
+import { BarChart3 } from "lucide-react";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { formatarDataHoraEmissaoCSV } from "@/lib/relatorios/export-csv";
 import { obterRelatorioInstitucional } from "@/lib/relatorios/service";
 import { BarraFiltrosRelatorio } from "./barra-filtros-relatorio";
 import { CardEngajamentoZeladoria } from "./card-engajamento-zeladoria";
@@ -14,6 +15,7 @@ import { GraficoTopEspeciesRetiradas } from "./grafico-top-especies-retiradas";
 import { GridKpisRelatorio } from "./grid-kpis-relatorio";
 import { ProvedorEstadoConsolidadoInstitucional } from "./estado-consolidado-institucional";
 import { MenuExportacaoCSV } from "./menu-exportacao-csv";
+import { BotaoExportarPDF } from "./botao-exportar-pdf";
 
 export const metadata: Metadata = { title: "Relatórios · Horta Comunitária" };
 
@@ -24,7 +26,32 @@ function extrairParametro(valor: string | string[] | undefined, padrao: string):
   return valor || padrao;
 }
 
-export default async function PaginaRelatorios({ searchParams }: PageProps<"/relatorios">) {
+function rotularOpcaoFiltro(
+  opcoes: Array<{ valor: string; rotulo: string }>,
+  valor: string
+): string {
+  return opcoes.find((opcao) => opcao.valor === valor)?.rotulo ?? valor;
+}
+
+export default function PaginaRelatorios({
+  searchParams,
+}: PageProps<"/relatorios">) {
+  return (
+    <Suspense
+      fallback={
+        <div role="status" className="p-6 text-sm text-muted-foreground">
+          Carregando relatório...
+        </div>
+      }
+    >
+      <ConteudoRelatorios searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function ConteudoRelatorios({
+  searchParams,
+}: Pick<PageProps<"/relatorios">, "searchParams">) {
   const params = await searchParams;
 
   const relatorio = await obterRelatorioInstitucional(
@@ -38,8 +65,47 @@ export default async function PaginaRelatorios({ searchParams }: PageProps<"/rel
 
   return (
     <ProvedorEstadoConsolidadoInstitucional consolidado={relatorio.consolidado}>
-      <div className="space-y-6">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="relatorio-impressao space-y-6 print:space-y-4">
+        <header className="hidden space-y-3 border-b pb-4 print:block print:break-inside-avoid">
+          <div className="flex items-start justify-between gap-6">
+            <div>
+              <p className="text-sm font-bold tracking-wide">PLS/UFRN</p>
+              <p className="text-xs">{relatorio.metadados.selo}</p>
+            </div>
+            <p className="text-right text-xs">
+              Gerado em:{" "}
+              {formatarDataHoraEmissaoCSV(relatorio.metadados.geradoEm)}
+            </p>
+          </div>
+          <h1 className="text-xl font-bold">{relatorio.metadados.titulo}</h1>
+          <p className="text-sm">{relatorio.metadados.subtitulo}</p>
+          <div className="grid grid-cols-3 gap-3 text-xs">
+            <p>
+              <strong>Período:</strong>{" "}
+              {rotularOpcaoFiltro(
+                relatorio.opcoesFiltro.periodos,
+                relatorio.filtrosAtivos.periodo
+              )}
+            </p>
+            <p>
+              <strong>Canteiro / Entorno:</strong>{" "}
+              {rotularOpcaoFiltro(
+                relatorio.opcoesFiltro.canteiros,
+                relatorio.filtrosAtivos.canteiroId
+              )}
+            </p>
+            <p>
+              <strong>Grupo:</strong>{" "}
+              {rotularOpcaoFiltro(
+                relatorio.opcoesFiltro.grupos,
+                relatorio.filtrosAtivos.grupoId
+              )}
+            </p>
+          </div>
+          <p className="text-xs">{relatorio.metadados.avisoDemonstrativo}</p>
+        </header>
+
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between print:hidden">
           <div className="space-y-2">
             <div className="flex items-center gap-3">
               <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -77,17 +143,16 @@ export default async function PaginaRelatorios({ searchParams }: PageProps<"/rel
                 opcoesFiltro: relatorio.opcoesFiltro,
               }}
             />
-            <Button variant="default" size="sm" type="button">
-              <FileText />
-              Exportar PDF
-            </Button>
+            <BotaoExportarPDF geradoEm={relatorio.metadados.geradoEm} />
           </div>
         </header>
 
-        <BarraFiltrosRelatorio
-          filtrosAtivos={relatorio.filtrosAtivos}
-          opcoes={relatorio.opcoesFiltro}
-        />
+        <div className="print:hidden">
+          <BarraFiltrosRelatorio
+            filtrosAtivos={relatorio.filtrosAtivos}
+            opcoes={relatorio.opcoesFiltro}
+          />
+        </div>
 
         <GridKpisRelatorio kpis={relatorio.kpis} />
 

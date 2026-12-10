@@ -124,3 +124,112 @@
     @apply bg-background text-foreground antialiased;
   }
 }
+
+@page {
+  margin: 12mm;
+}
+
+@media print {
+  html,
+  html.dark {
+    color-scheme: light;
+    --background: #ffffff;
+    --foreground: #111827;
+    --card: #ffffff;
+    --card-foreground: #111827;
+    --popover: #ffffff;
+    --popover-foreground: #111827;
+    --primary: #166534;
+    --primary-foreground: #ffffff;
+    --secondary: #f1f5f9;
+    --secondary-foreground: #111827;
+    --muted: #f1f5f9;
+    --muted-foreground: #475569;
+    --accent: #f0fdf4;
+    --accent-foreground: #14532d;
+    --destructive: #b91c1c;
+    --border: #cbd5e1;
+    --input: #cbd5e1;
+    --ring: #166534;
+    --chart-1: #166534;
+    --chart-2: #0f766e;
+    --chart-3: #334155;
+    --chart-4: #a16207;
+    --chart-5: #c2410c;
+    --sidebar: #ffffff;
+    --sidebar-foreground: #111827;
+    --sidebar-primary: #166534;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #f0fdf4;
+    --sidebar-accent-foreground: #14532d;
+    --sidebar-border: #cbd5e1;
+    --sidebar-ring: #166534;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  [data-slot="sidebar-wrapper"] {
+    display: block !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    height: auto !important;
+  }
+
+  [data-slot="sidebar-container"],
+  [data-slot="sidebar-gap"],
+  [data-slot="sidebar-rail"],
+  [data-slot="dropdown-menu-content"] {
+    display: none !important;
+  }
+
+  [data-slot="sidebar-inset"] {
+    display: block !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .relatorio-impressao {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+
+  .relatorio-impressao [data-slot="card"] {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    background: #ffffff !important;
+    color: #111827 !important;
+    box-shadow: none !important;
+  }
+
+  .relatorio-impressao table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .relatorio-impressao thead {
+    display: table-header-group;
+  }
+
+  .relatorio-impressao tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .relatorio-impressao .overflow-x-auto {
+    overflow: visible !important;
+  }
+
+  .relatorio-impressao input,
+  .relatorio-impressao select {
+    display: none !important;
+  }
+}

@@ -9,13 +9,19 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
  */
 export default function LayoutApp({ children }: LayoutProps<"/">) {
   return (
-    <SidebarProvider className="flex-col">
-      <Cabecalho />
-      <div className="flex flex-1">
-        <MenuLateral />
-        <SidebarInset className="min-h-[calc(100svh-4rem)]">
-          <div className="flex-1 p-4 md:p-6">{children}</div>
-          <Rodape />
+    <SidebarProvider className="flex-col print:block">
+      <div className="print:hidden">
+        <Cabecalho />
+      </div>
+      <div className="flex flex-1 print:block">
+        <div className="print:hidden">
+          <MenuLateral />
+        </div>
+        <SidebarInset className="min-h-[calc(100svh-4rem)] print:min-h-0 print:w-full print:rounded-none print:shadow-none">
+          <div className="flex-1 p-4 md:p-6 print:p-0">{children}</div>
+          <div className="print:hidden">
+            <Rodape />
+          </div>
         </SidebarInset>
       </div>
     </SidebarProvider>
