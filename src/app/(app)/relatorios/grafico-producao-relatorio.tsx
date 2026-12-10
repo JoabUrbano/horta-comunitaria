@@ -93,8 +93,8 @@ export function GraficoProducaoRelatorio({
       : `${formatarKg(totalKgAba)} distribuídos em ${pontos.length} categorias`;
 
   return (
-    <Card className="justify-between gap-4 py-5 shadow-xs lg:col-span-7">
-      <CardHeader className="space-y-3 px-5">
+    <Card className="justify-between gap-4 py-5 shadow-xs lg:col-span-7 print:col-span-auto print:py-4">
+      <CardHeader className="space-y-3 px-5 print:px-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-1">
             <CardTitle className="text-base">Produção por Semestre</CardTitle>
@@ -160,7 +160,7 @@ export function GraficoProducaoRelatorio({
         id={`${baseId}-panel`}
         role="tabpanel"
         aria-labelledby={`${baseId}-tab-${abaAtiva}`}
-        className="px-5"
+        className="px-5 print:px-4"
       >
         {pontos.length === 0 || maiorValor === 0 ? (
           <div className="flex h-56 items-center justify-center rounded-lg border border-dashed text-center text-sm text-muted-foreground">
@@ -173,19 +173,19 @@ export function GraficoProducaoRelatorio({
               aria-label={`Gráfico de barras de produção (${
                 ABAS.find((a) => a.id === abaAtiva)?.rotulo
               })`}
-              className="relative h-56 pt-6"
+              className="relative h-56 pt-6 print:h-44 print:pt-5"
             >
               {/* Linhas de referência horizontais */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-6 bottom-0 flex flex-col justify-between"
+                className="pointer-events-none absolute inset-x-0 top-6 bottom-0 flex flex-col justify-between print:top-5"
               >
                 {[1, 0.5, 0].map((fator) => (
                   <div
                     key={fator}
                     className="flex items-center gap-2 border-b border-dashed border-border/70 last:border-solid"
                   >
-                    <span className="w-11 shrink-0 text-right text-[10px] tabular-nums text-muted-foreground">
+                    <span className="w-11 shrink-0 text-right text-[10px] tabular-nums text-muted-foreground print:w-9">
                       {(maiorValor * fator).toFixed(1).replace(".", ",")}
                     </span>
                   </div>
@@ -193,7 +193,7 @@ export function GraficoProducaoRelatorio({
               </div>
 
               {/* Barras */}
-              <div className="relative z-10 flex h-full items-end gap-2 pl-13">
+              <div className="relative z-10 flex h-full items-end gap-2 pl-13 print:pl-11">
                 {pontos.map((ponto, idx) => {
                   const alturaPercentual =
                     ponto.valorKg > 0
@@ -214,7 +214,7 @@ export function GraficoProducaoRelatorio({
                     >
                       <span
                         className={cn(
-                          "mb-1 text-[10px] font-medium tabular-nums transition-opacity",
+                          "mb-1 text-[10px] font-medium tabular-nums transition-opacity print:opacity-100",
                           emFoco
                             ? "text-foreground opacity-100"
                             : "text-muted-foreground opacity-80 group-hover:opacity-100"
@@ -228,7 +228,7 @@ export function GraficoProducaoRelatorio({
                           backgroundColor: corBarra,
                         }}
                         className={cn(
-                          "w-full max-w-11 rounded-t-md transition-all duration-200",
+                          "w-full max-w-11 rounded-t-md transition-all duration-200 print:opacity-100",
                           emFoco
                             ? "opacity-100 ring-2 ring-ring ring-offset-2 ring-offset-background"
                             : "opacity-85 group-hover:opacity-100"
@@ -241,13 +241,13 @@ export function GraficoProducaoRelatorio({
             </div>
 
             {/* Rótulos do eixo X */}
-            <div className="flex items-start gap-2 pl-13">
+            <div className="flex items-start gap-2 pl-13 print:pl-11">
               {pontos.map((ponto, idx) => (
                 <div
                   key={ponto.chave}
                   title={ponto.rotulo}
                   className={cn(
-                    "min-w-0 flex-1 truncate text-center text-[11px]",
+                    "min-w-0 flex-1 truncate text-center text-[11px] print:text-[10px]",
                     indiceAtivo === idx
                       ? "font-medium text-foreground"
                       : "text-muted-foreground"

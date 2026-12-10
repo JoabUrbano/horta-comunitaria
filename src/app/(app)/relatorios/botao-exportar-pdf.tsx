@@ -6,15 +6,23 @@ import { formatarDataArquivoCSV } from "@/lib/relatorios/export-csv";
 
 export function BotaoExportarPDF({ geradoEm }: { geradoEm: string }) {
   function imprimir() {
+    const html = document.documentElement;
     const tituloOriginal = document.title;
+    const estavaEscuro = html.classList.contains("dark");
+
     document.title = `relatorio-pls-ufrn_${formatarDataArquivoCSV(geradoEm)}`;
-    window.addEventListener(
-      "afterprint",
-      () => {
-        document.title = tituloOriginal;
-      },
-      { once: true }
-    );
+    if (estavaEscuro) {
+      html.classList.remove("dark");
+    }
+
+    const restaurar = () => {
+      document.title = tituloOriginal;
+      if (estavaEscuro) {
+        html.classList.add("dark");
+      }
+    };
+
+    window.addEventListener("afterprint", restaurar, { once: true });
     window.print();
   }
 

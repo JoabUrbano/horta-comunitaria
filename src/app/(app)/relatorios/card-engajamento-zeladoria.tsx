@@ -26,7 +26,7 @@ export function CardEngajamentoZeladoria({
   const qtdSemResponsavel = canteirosSemResponsavel.length;
 
   return (
-    <Card className="justify-between gap-4 py-5 shadow-xs lg:col-span-5">
+    <Card className="justify-between gap-4 py-5 shadow-xs lg:col-span-5 print:col-span-5 print:py-4">
       <CardHeader className="space-y-1 px-5">
         <CardTitle className="text-base">Engajamento e Zeladoria</CardTitle>
         <CardDescription className="text-xs">
@@ -100,14 +100,14 @@ export function CardEngajamentoZeladoria({
         )}
 
         {qtdSemResponsavel > 0 && (
-          <div
-            role="status"
-            className="flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-950 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-200"
-          >
-            <AlertTriangle
-              className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
-              aria-hidden="true"
-            />
+         <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-950 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-200 print:break-inside-avoid print:border-amber-500/40 print:bg-amber-50 print:text-amber-950"
+        >
+          <AlertTriangle
+            className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400 print:text-amber-700"
+            aria-hidden="true"
+          />
             <span>
               <strong className="font-semibold tabular-nums">
                 {qtdSemResponsavel}{" "}

@@ -158,7 +158,7 @@ async function ConteudoRelatorios({
 
         <section
           aria-label="Gráficos principais"
-          className="grid gap-4 lg:grid-cols-12"
+          className="grid gap-4 lg:grid-cols-12 print:grid-cols-[1.35fr_1fr] print:gap-3"
         >
           <GraficoProducaoRelatorio
             producaoSemestral={relatorio.producaoSemestral}
@@ -171,7 +171,7 @@ async function ConteudoRelatorios({
 
         <section
           aria-label="Detalhamento de colheita e retiradas"
-          className="grid gap-4 lg:grid-cols-3"
+          className="grid gap-4 lg:grid-cols-3 print:grid-cols-3 print:gap-3"
         >
           <GraficoBarrasHorizontais
             titulo="Por Parte da Planta"
@@ -194,7 +194,7 @@ async function ConteudoRelatorios({
 
         <section
           aria-label="Manejo fitossanitário e engajamento"
-          className="grid gap-4 lg:grid-cols-12"
+          className="grid gap-4 lg:grid-cols-12 print:grid-cols-[1.35fr_1fr] print:gap-3"
         >
           <CardManejoFitossanitario dados={relatorio.manejoFitossanitario} />
 

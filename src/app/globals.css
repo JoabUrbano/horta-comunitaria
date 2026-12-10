@@ -125,53 +125,64 @@
   }
 }
 
+/* Substitua da linha "@page {" até o final do src/app/globals.css por este bloco: */
+
 @page {
+  size: A4 portrait;
   margin: 12mm;
 }
 
 @media print {
+  *,
+  *::before,
+  *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  :root,
   html,
-  html.dark {
-    color-scheme: light;
-    --background: #ffffff;
-    --foreground: #111827;
-    --card: #ffffff;
-    --card-foreground: #111827;
-    --popover: #ffffff;
-    --popover-foreground: #111827;
-    --primary: #166534;
-    --primary-foreground: #ffffff;
-    --secondary: #f1f5f9;
-    --secondary-foreground: #111827;
-    --muted: #f1f5f9;
-    --muted-foreground: #475569;
-    --accent: #f0fdf4;
-    --accent-foreground: #14532d;
-    --destructive: #b91c1c;
-    --border: #cbd5e1;
-    --input: #cbd5e1;
-    --ring: #166534;
-    --chart-1: #166534;
-    --chart-2: #0f766e;
-    --chart-3: #334155;
-    --chart-4: #a16207;
-    --chart-5: #c2410c;
-    --sidebar: #ffffff;
-    --sidebar-foreground: #111827;
-    --sidebar-primary: #166534;
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #f0fdf4;
-    --sidebar-accent-foreground: #14532d;
-    --sidebar-border: #cbd5e1;
-    --sidebar-ring: #166534;
+  html.dark,
+  .dark,
+  body {
+    color-scheme: light !important;
+    --background: #ffffff !important;
+    --foreground: #111827 !important;
+    --card: #ffffff !important;
+    --card-foreground: #111827 !important;
+    --popover: #ffffff !important;
+    --popover-foreground: #111827 !important;
+    --primary: #166534 !important;
+    --primary-foreground: #ffffff !important;
+    --secondary: #f1f5f9 !important;
+    --secondary-foreground: #111827 !important;
+    --muted: #f1f5f9 !important;
+    --muted-foreground: #475569 !important;
+    --accent: #f0fdf4 !important;
+    --accent-foreground: #14532d !important;
+    --destructive: #b91c1c !important;
+    --border: #cbd5e1 !important;
+    --input: #cbd5e1 !important;
+    --ring: #166534 !important;
+    --chart-1: #166534 !important;
+    --chart-2: #0f766e !important;
+    --chart-3: #334155 !important;
+    --chart-4: #a16207 !important;
+    --chart-5: #c2410c !important;
+    --sidebar: #ffffff !important;
+    --sidebar-foreground: #111827 !important;
+    --sidebar-primary: #166534 !important;
+    --sidebar-primary-foreground: #ffffff !important;
+    --sidebar-accent: #f0fdf4 !important;
+    --sidebar-accent-foreground: #14532d !important;
+    --sidebar-border: #cbd5e1 !important;
+    --sidebar-ring: #166534 !important;
   }
 
   html,
   body {
     background: #ffffff !important;
     color: #111827 !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
   }
 
   [data-slot="sidebar-wrapper"] {
@@ -202,12 +213,23 @@
     color: #111827 !important;
   }
 
+  /* Chromium ignora break-inside: avoid em display: flex; converter para block resolve */
   .relatorio-impressao [data-slot="card"] {
-    break-inside: avoid;
-    page-break-inside: avoid;
+    display: block !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
     background: #ffffff !important;
     color: #111827 !important;
     box-shadow: none !important;
+  }
+
+  .relatorio-impressao [data-slot="card"] > * + * {
+    margin-top: 0.75rem;
+  }
+
+  .relatorio-impressao [data-slot="card"].card-consolidado-impressao {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
   }
 
   .relatorio-impressao table {

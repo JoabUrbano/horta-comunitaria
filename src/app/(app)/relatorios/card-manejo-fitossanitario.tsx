@@ -38,21 +38,21 @@ export function CardManejoFitossanitario({
   const totalOcorrencias = totalAtivas + totalResolvidas;
 
   return (
-    <Card className="justify-between gap-4 py-5 shadow-xs lg:col-span-7">
-      <CardHeader className="space-y-1 px-5">
+    <Card className="justify-between gap-4 py-5 shadow-xs lg:col-span-7 print:col-span-7 print:py-4">
+      <CardHeader className="space-y-1 px-5 print:px-4">
         <CardTitle className="text-base">Manejo Fitossanitário</CardTitle>
         <CardDescription className="text-xs">
           Ocorrências e eficácia das pastas • dados fictícios
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="flex-1 px-5">
+      <CardContent className="flex-1 px-5 print:px-4">
         {semDadosPragas && semDadosPastas ? (
           <div className="flex h-44 items-center justify-center rounded-lg border border-dashed px-4 text-center text-sm text-muted-foreground">
             Sem ocorrências fitossanitárias ou aplicações registradas para este recorte.
           </div>
         ) : (
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid gap-6 md:grid-cols-2 print:grid-cols-2 print:gap-4">
             <div className="space-y-3">
               <div className="space-y-1.5">
                 <h3 className="text-xs font-semibold text-foreground">
@@ -111,7 +111,7 @@ export function CardManejoFitossanitario({
                     return (
                       <div
                         key={item.praga}
-                        className="grid grid-cols-[minmax(5.25rem,6.25rem)_1fr_3.5rem] items-center gap-2.5 text-xs"
+                        className="grid grid-cols-[minmax(5.25rem,6.25rem)_1fr_3.5rem] items-center gap-2.5 text-xs print:grid-cols-[minmax(4.25rem,5rem)_1fr_2.75rem] print:gap-1.5 print:break-inside-avoid"
                       >
                         <span
                           title={item.praga}
@@ -170,7 +170,10 @@ export function CardManejoFitossanitario({
                     );
 
                     return (
-                      <div key={item.pasta} className="space-y-1.5 text-xs">
+                      <div
+                        key={item.pasta}
+                        className="space-y-1.5 text-xs print:break-inside-avoid"
+                      >
                         <div className="flex items-baseline justify-between gap-2">
                           <span
                             title={`${item.pasta} (${item.resolvidas}/${item.tratadas})`}
@@ -204,7 +207,7 @@ export function CardManejoFitossanitario({
 
       <div className="space-y-3">
         <Separator />
-        <div className="space-y-0.5 px-5 text-xs text-muted-foreground">
+        <div className="space-y-0.5 px-5 text-xs text-muted-foreground print:px-4">
           <p className="tabular-nums">
             {totalAtivas} {totalAtivas === 1 ? "ativa" : "ativas"} •{" "}
             {totalResolvidas}{" "}

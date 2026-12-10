@@ -56,18 +56,18 @@ export function GraficoCultivoAtivo({ cultivoAtivo }: GraficoCultivoAtivoProps) 
     fatiaAtiva !== null && segmentos[fatiaAtiva] ? segmentos[fatiaAtiva] : null;
 
   return (
-    <Card className="justify-between gap-4 py-5 shadow-xs lg:col-span-5">
-      <CardHeader className="space-y-1 px-5">
+    <Card className="justify-between gap-4 py-5 shadow-xs lg:col-span-5 print:col-span-auto print:py-4">
+      <CardHeader className="space-y-1 px-5 print:px-4">
         <CardTitle className="text-base">Cultivo Ativo</CardTitle>
         <CardDescription className="text-xs">
           Distribuição por espécie e localização na horta
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-5 px-5">
+      <CardContent className="space-y-5 px-5 print:space-y-3 print:px-4">
         {/* Gráfico de rosca + legenda */}
-        <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
-          <div className="relative size-40 shrink-0">
+        <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center print:flex-row print:items-center print:gap-3">
+          <div className="relative size-40 shrink-0 print:size-24">
             <svg
               viewBox="0 0 160 160"
               role="img"
@@ -106,11 +106,11 @@ export function GraficoCultivoAtivo({ cultivoAtivo }: GraficoCultivoAtivoProps) 
                 })}
             </svg>
 
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
-              <span className="text-2xl font-bold tracking-tight tabular-nums text-foreground">
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-4 text-center print:px-2">
+              <span className="text-2xl font-bold tracking-tight tabular-nums text-foreground print:text-lg">
                 {itemEmFoco ? itemEmFoco.quantidade : totalPlantas}
               </span>
-              <span className="line-clamp-1 text-[11px] text-muted-foreground">
+              <span className="line-clamp-1 text-[11px] text-muted-foreground print:text-[9px]">
                 {itemEmFoco
                   ? `${itemEmFoco.especie} (${itemEmFoco.percentual}%)`
                   : totalPlantas === 1
@@ -120,7 +120,7 @@ export function GraficoCultivoAtivo({ cultivoAtivo }: GraficoCultivoAtivoProps) 
             </div>
           </div>
 
-          <ul className="w-full space-y-2 text-xs">
+          <ul className="min-w-0 flex-1 space-y-2 text-xs print:space-y-1 print:text-[11px]">
             {segmentos.length === 0 || totalPlantas === 0 ? (
               <li className="text-muted-foreground">
                 Nenhuma planta ativa para os filtros selecionados.
@@ -135,16 +135,16 @@ export function GraficoCultivoAtivo({ cultivoAtivo }: GraficoCultivoAtivoProps) 
                     onFocus={() => setFatiaAtiva(idx)}
                     onBlur={() => setFatiaAtiva(null)}
                     className={cn(
-                      "flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-left transition-colors outline-none",
+                      "flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-left transition-colors outline-none print:gap-1.5 print:px-0.5 print:py-0.5",
                       "focus-visible:ring-2 focus-visible:ring-ring",
                       fatiaAtiva === idx ? "bg-muted" : "hover:bg-muted/60"
                     )}
                   >
-                    <span className="flex min-w-0 items-center gap-2">
+                    <span className="flex min-w-0 items-center gap-2 print:gap-1.5">
                       <span
                         aria-hidden="true"
                         style={{ backgroundColor: seg.cor }}
-                        className="size-2.5 shrink-0 rounded-full"
+                        className="size-2.5 shrink-0 rounded-full print:size-2"
                       />
                       <span className="truncate font-medium text-foreground">
                         {seg.especie}
@@ -165,29 +165,29 @@ export function GraficoCultivoAtivo({ cultivoAtivo }: GraficoCultivoAtivoProps) 
         </div>
 
         {/* Subcards: Em canteiros vs. Entorno */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-lg border bg-muted/35 p-3">
-            <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground">
+        <div className="grid grid-cols-2 gap-3 print:gap-2">
+          <div className="rounded-lg border bg-muted/35 p-3 print:p-2">
+            <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground print:text-[11px]">
               <span>Em canteiros</span>
-              <Fence className="size-3.5 text-primary" />
+              <Fence className="size-3.5 shrink-0 text-primary" />
             </div>
-            <p className="mt-1 text-lg font-bold tracking-tight tabular-nums text-foreground">
+            <p className="mt-1 text-lg font-bold tracking-tight tabular-nums text-foreground print:text-base">
               {emCanteiros}
             </p>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[11px] text-muted-foreground print:text-[10px]">
               {percentualCanteiros}% do cultivo ativo
             </p>
           </div>
 
-          <div className="rounded-lg border bg-muted/35 p-3">
-            <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground">
+          <div className="rounded-lg border bg-muted/35 p-3 print:p-2">
+            <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground print:text-[11px]">
               <span>Entorno</span>
-              <Trees className="size-3.5 text-primary" />
+              <Trees className="size-3.5 shrink-0 text-primary" />
             </div>
-            <p className="mt-1 text-lg font-bold tracking-tight tabular-nums text-foreground">
+            <p className="mt-1 text-lg font-bold tracking-tight tabular-nums text-foreground print:text-base">
               {entorno}
             </p>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[11px] text-muted-foreground print:text-[10px]">
               {percentualEntorno}% fora de canteiros
             </p>
           </div>

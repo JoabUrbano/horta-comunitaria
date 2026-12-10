@@ -41,18 +41,21 @@ export function GridKpisRelatorio({ kpis }: GridKpisRelatorioProps) {
   return (
     <section
       aria-label="Indicadores principais"
-      className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 print:grid-cols-4 print:gap-3"
     >
       {CARTOES_KPI.map(({ chave, titulo }) => {
         const dados = kpis[chave];
         const tom = resolverTomDestaque(dados);
 
         return (
-          <Card key={chave} className="justify-between gap-3 py-5 shadow-xs">
-            <CardContent className="space-y-1 px-5">
+          <Card
+            key={chave}
+            className="justify-between gap-3 py-5 shadow-xs print:py-3.5"
+          >
+            <CardContent className="space-y-1 px-5 print:px-3.5">
               <p className="text-xs font-medium text-muted-foreground">{titulo}</p>
 
-              <p className="text-2xl font-bold tracking-tight tabular-nums text-foreground">
+              <p className="text-2xl font-bold tracking-tight tabular-nums text-foreground print:text-xl">
                 {dados.valorPrincipal}
               </p>
 
@@ -70,9 +73,12 @@ export function GridKpisRelatorio({ kpis }: GridKpisRelatorioProps) {
               </p>
             </CardContent>
 
-            <div className="px-5">
+            <div className="px-5 print:px-3.5">
               <Separator className="mb-2" />
-              <p className="text-[11px] text-muted-foreground" title={`Fonte: ${dados.rodapeFonte}`}>
+              <p
+                className="text-[11px] text-muted-foreground"
+                title={`Fonte: ${dados.rodapeFonte}`}
+              >
                 {dados.rodapeFonte}
               </p>
             </div>

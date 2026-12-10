@@ -32,7 +32,7 @@ export function GraficoBarrasHorizontais({
   const maiorValor = Math.max(0, ...itens.map((item) => item.pesoKg));
 
   return (
-    <Card className="justify-between gap-4 py-5 shadow-xs">
+    <Card className="justify-between gap-4 py-5 shadow-xs print:py-4">
       <CardHeader className="space-y-1 px-5">
         <CardTitle className="text-base">{titulo}</CardTitle>
         <CardDescription className="text-xs">{subtitulo}</CardDescription>
@@ -61,7 +61,7 @@ export function GraficoBarrasHorizontais({
               return (
                 <div
                   key={item.categoria}
-                  className="group grid grid-cols-[minmax(6.75rem,7.75rem)_1fr_2.75rem] items-center gap-2.5 text-xs"
+                  className="group grid grid-cols-[minmax(6.75rem,7.75rem)_1fr_2.75rem] items-center gap-2.5 text-xs print:grid-cols-[minmax(4.75rem,5.5rem)_1fr_2.25rem] print:gap-1.5"
                 >
                   <span
                     title={item.categoria}
@@ -76,10 +76,10 @@ export function GraficoBarrasHorizontais({
                         width: `${larguraPercentual}%`,
                         backgroundColor: corBarra,
                       }}
-                      className={cn(
-                        "h-full rounded-full opacity-90 transition-all duration-300",
-                        "group-hover:opacity-100"
-                      )}
+                     className={cn(
+                      "h-full rounded-full opacity-90 transition-all duration-300 print:opacity-100",
+                      "group-hover:opacity-100"
+                    )}
                     />
                   </div>
 

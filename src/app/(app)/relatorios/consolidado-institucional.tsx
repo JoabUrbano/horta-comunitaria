@@ -216,7 +216,7 @@ export function ConsolidadoInstitucional() {
   const baseId = useId();
 
   return (
-    <Card className="gap-4 py-5 shadow-xs">
+    <Card className="card-consolidado-impressao gap-4 py-5 shadow-xs print:py-4">
       <CardHeader className="space-y-3 px-5">
         <div className="flex flex-wrap items-baseline gap-3">
           <CardTitle className="text-base">Consolidado Institucional</CardTitle>

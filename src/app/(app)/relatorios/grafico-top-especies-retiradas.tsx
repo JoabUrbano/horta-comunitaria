@@ -61,7 +61,7 @@ export function GraficoTopEspeciesRetiradas({
         </div>
       </CardHeader>
 
-      <CardContent className="flex-1 px-5">
+      <CardContent className="flex-1 px-5 print:px-4">
         {itens.length === 0 || maiorValor === 0 ? (
           <div className="flex h-48 items-center justify-center rounded-lg border border-dashed px-4 text-center text-sm text-muted-foreground">
             Sem dados de retiradas para a combinação de filtros selecionada.
@@ -70,7 +70,7 @@ export function GraficoTopEspeciesRetiradas({
           <div
             role="img"
             aria-label="Gráfico comparativo de retiradas e mudas por espécie"
-            className="space-y-3.5"
+            className="space-y-3.5 print:space-y-2.5"
           >
             {itens.map((item) => {
               const larguraRetiradas =
@@ -91,7 +91,7 @@ export function GraficoTopEspeciesRetiradas({
               return (
                 <div
                   key={item.especie}
-                  className="group grid grid-cols-[minmax(5.75rem,6.75rem)_1fr_2rem] items-center gap-2.5 text-xs"
+                  className="group grid grid-cols-[minmax(5.75rem,6.75rem)_1fr_2rem] items-center gap-2.5 text-xs print:grid-cols-[minmax(4.5rem,5.25rem)_1fr_1.75rem] print:gap-1.5 print:break-inside-avoid"
                 >
                   <span
                     title={item.especie}
@@ -107,7 +107,7 @@ export function GraficoTopEspeciesRetiradas({
                           width: `${larguraRetiradas}%`,
                           backgroundColor: corRetiradas,
                         }}
-                        className="h-full rounded-full opacity-90 transition-all duration-300 group-hover:opacity-100"
+                        className="h-full rounded-full opacity-90 transition-all duration-300 group-hover:opacity-100 print:opacity-100"
                       />
                     </div>
 
@@ -117,7 +117,7 @@ export function GraficoTopEspeciesRetiradas({
                           width: `${larguraMudas}%`,
                           backgroundColor: corMudas,
                         }}
-                        className="h-full rounded-full opacity-90 transition-all duration-300 group-hover:opacity-100"
+                        className="h-full rounded-full opacity-90 transition-all duration-300 group-hover:opacity-100 print:opacity-100"
                       />
                     </div>
                   </div>
